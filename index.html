@@ -263,17 +263,29 @@ cargo run -p lume-student</code></pre>
           </div>
         </div>
         <div>
-          <h3>启动课件工作台</h3>
-          <p class="muted" style="font-size:14px;">Studio 是一个 npm 包，不需要全局安装。启动后把 <code class="inline">previewUrl</code> 交给 Agent 即可。</p>
+          <h3>让 Agent 做课件</h3>
+          <p class="muted" style="font-size:14px;">把一段提示词发给 Agent，它自己安装、起服务、交出预览地址，然后按大纲做课件。<a href="studio.html" style="color:var(--amber);">Studio 上手页 →</a></p>
           <div class="code">
-            <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
-            <pre><code><span class="c"># 初始化课件并启动本地服务</span>
-npx @lumesync/studio@1 init --root ./courseware
-npx @lumesync/studio@1 start --root ./courseware --open
+            <div class="code-head"><span>发给 Agent 的提示词</span><button class="copy" type="button">复制</button></div>
+            <pre><code>请用 LumeSync Studio 为我制作互动课件。
 
-<span class="c"># 服务会输出真实地址与 revision</span>
-<span class="c">{ "previewUrl": "http://127.0.0.1:4173/",</span>
-<span class="c">  "revision": 1, "valid": true }</span></code></pre>
+不要全局安装，不要改全局 MCP 配置。
+先自检，再读设计规范：
+npx --yes @lumesync/studio@1 doctor
+npx --yes @lumesync/studio@1 \
+  skill-path \
+  --name courseware-authoring
+读输出目录里的 SKILL.md，按它执行。
+
+再起工作台，成功后把 previewUrl 给我：
+npx --yes @lumesync/studio@1 \
+  start --root ./courseware \
+  --init --open
+
+最后开始设计：我说课程需求，
+你出大纲（目标、场景时长、每页互动、
+评价），我确认后用 call 事务写入，
+每轮改完执行校验并说明结果。</code></pre>
           </div>
         </div>
       </div>
