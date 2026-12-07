@@ -67,11 +67,11 @@
 npm install -g @lumesync/studio
 lumesync-studio doctor
 
-读课件设计规范（默认就是 courseware-authoring）：
+读课件设计规范（默认这个 Skill）：
 lumesync-studio skill-path
 读输出目录里的 SKILL.md，按它执行。
 
-再起工作台（默认根目录就是 ./courseware），
+再起工作台（默认根目录 ./courseware），
 成功后把 previewUrl 给我：
 lumesync-studio start --init --open
 
@@ -87,26 +87,27 @@ npm install -g @lumesync/studio
 lumesync-studio doctor
 
 二、读规范
-lumesync-studio skill-path --name courseware-authoring
+lumesync-studio skill-path
 读输出目录里的 SKILL.md
 
 三、起工作台
-lumesync-studio start --root ./courseware --init --open
+lumesync-studio start --init --open
 健康检查通过后，把 previewUrl 发给我
 
 四、出大纲再动手
 我先说课程需求，你先给大纲，我确认后再写</div>
 
-          <div class="pc-text" data-phrase="2" hidden>用 LumeSync Studio 做课件，别自己写 HTML 文件。
+          <div class="pc-text" data-phrase="2" hidden>用 LumeSync Studio 做课件，
+别自己写 HTML 文件。
 
 第一步，装最新版并确认环境：
 npm install -g @lumesync/studio
 lumesync-studio doctor
-lumesync-studio skill-path --name courseware-authoring
+lumesync-studio skill-path
 读这个目录里的 SKILL.md，按它的规则做。
 
 第二步，起本地工作台并回传地址：
-lumesync-studio start --root ./courseware --init --open
+lumesync-studio start --init --open
 
 第三步，我描述课程需求后，你先出大纲，
 我确认再用 lumesync-studio call 事务写入；
@@ -118,17 +119,22 @@ lumesync-studio start --root ./courseware --init --open
           <div class="pc-text"><span class="c"># 1. 装最新版（全局装一次，之后任何目录都能用）</span>
 npm install -g @lumesync/studio
 
-<span class="c"># 2. 自检：Node 版本、包完整性、Skill 与 UI 是否齐全</span>
+<span class="c"># 2. 自检：Node、包、Skill 与 UI</span>
 lumesync-studio doctor
 
-<span class="c"># 3. 取课件设计 Skill 的绝对路径（Agent 读它，你也能读）</span>
-lumesync-studio skill-path --name courseware-authoring
+<span class="c"># 3. 取 Skill 路径（默认就够用）</span>
+lumesync-studio skill-path
 
-<span class="c"># 4. 初始化课件并启动本地工作台（目录空就建模板，已有就复用）</span>
-lumesync-studio start --root ./courseware --init --open
+<span class="c"># 4. 起工作台（默认根目录 ./courseware）</span>
+lumesync-studio start --init --open
 
 <span class="c"># 返回：地址、revision、是否通过校验</span>
-<span class="c"># {"status":"ready","previewUrl":"http://127.0.0.1:4173/","revision":1,"valid":true}</span></div>
+<span class="c"># {</span>
+<span class="c">#   "status": "ready",</span>
+<span class="c">#   "previewUrl":</span>
+<span class="c">#     "http://127.0.0.1:4173/",</span>
+<span class="c">#   "revision": 1, "valid": true</span>
+<span class="c"># }</span></div>
         </div>
       </div>
       <div class="pc-foot">
