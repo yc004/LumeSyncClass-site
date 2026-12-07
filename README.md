@@ -9,7 +9,7 @@
 **请勿直接在本仓库编辑内容**——下一次同步会覆盖。修改请提交到主仓库的 `website/`，然后执行：
 
 ```bash
-git subtree push --prefix website site main
+scripts/publish-site.sh
 ```
 
-同步脚本见主仓库 `scripts/publish-site.sh`。
+脚本会拆分 `website/` 子树并推送到本仓库 `main`，触发 Pages 部署。
