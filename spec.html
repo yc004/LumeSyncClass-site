@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计规范与 API · LumeSync 课堂</title>
+<meta name="description" content="LumeSync 课件规范：manifest 结构、场景契约、21 条教学法 lint 规则、组件状态契约与四条不变量、宿主 postMessage 协议、WebSocket 消息信封、Hub HTTP 接口与 Studio 工具 API。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8822A'/%3E%3Cpath d='M9 22V10h3.4v9.4h7.2V22z' fill='%2317120C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="LumeSync 课堂首页">
+      <span class="mark" aria-hidden="true"></span>
+      <b>LumeSync</b><span>课堂</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">目录</button>
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="index.html">产品</a>
+      <a href="courseware.html">课件能力</a>
+      <a href="spec.html">规范与 API</a>
+      <a href="studio.html">Studio Agent</a>
+      <a class="nav-cta" href="https://github.com/yc004/LumeSyncClass" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:32px;">
+      <p class="eyebrow">Specification &amp; API</p>
+      <h1>设计规范与接口</h1>
+      <p class="lede">
+        规范是可执行的：同样的约束写在 <code class="inline">spec/manifest.schema.json</code>、
+        <code class="inline">crates/lume-courseware</code> 的 lint 与 Skill 文本里，
+        制作时的规则、运行时的校验、CI 的检查是同一条。
+      </p>
+    </section>
+
+    <div class="doc">
+      <nav class="toc" aria-label="本页目录">
+        <p class="toc-title">On this page</p>
+        <ol>
+          <li><a href="#manifest">manifest 清单</a></li>
+          <li><a href="#scenes">场景契约</a></li>
+          <li><a href="#lint">21 条 lint 规则</a></li>
+          <li><a href="#contract">组件状态契约</a></li>
+          <li><a href="#host">宿主与课件协议</a></li>
+          <li><a href="#protocol">WebSocket 协议</a></li>
+          <li><a href="#http">Hub HTTP 接口</a></li>
+          <li><a href="#tools">Studio 工具 API</a></li>
+        </ol>
+      </nav>
+
+      <div class="doc-body">
+
+        <!-- ── manifest ─────────────────────────────── -->
+        <section id="manifest">
+          <h2>manifest 清单</h2>
+          <p>
+            <code class="inline">specVersion</code> 固定 <code class="inline">"1.1"</code>，
+            清单禁止未知字段（<code class="inline">additionalProperties: false</code>）。
+            以下为必填项：
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>字段</th><th>类型 / 约束</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>specVersion</code></td><td>const <code>"1.1"</code></td><td>包格式版本；1.0 的 <code>slides</code> 不再支持</td></tr>
+                <tr><td><code>id</code></td><td>string</td><td>课件标识，与 <code>script.json#coursewareId</code> 必须一致（L013）</td></tr>
+                <tr><td><code>title</code></td><td>string</td><td>≤ 30 字的名词短语，不含序号、引号、教师姓名</td></tr>
+                <tr><td><code>subject</code></td><td>enum</td><td>信息科技 / 信息技术 / 人工智能 / 通用技术 / 跨学科</td></tr>
+                <tr><td><code>grade</code></td><td>string</td><td>学段年级</td></tr>
+                <tr><td><code>durationMin</code></td><td>integer 10–90</td><td>场景时长合计偏差不得超过 max(10%, 3 分钟)（L001）</td></tr>
+                <tr><td><code>runtime</code></td><td>string</td><td>场景运行时标识</td></tr>
+                <tr><td><code>objectives</code></td><td>array 1–8</td><td>每条 <code>{ id: "o1"…, text: 4–80 字, bloom }</code></td></tr>
+                <tr><td><code>scenes</code></td><td>array</td><td>场景索引，见下节</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>可选但常用</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>字段</th><th>约束</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>aspectRatio</code></td><td><code>16:9</code>（默认）/ <code>4:3</code> / <code>16:10</code> / <code>21:9</code> / <code>1:1</code></td><td>由 Studio、播放器、课堂运行时同步透传，不能只改 CSS</td></tr>
+                <tr><td><code>interactions</code></td><td>最多 40 条</td><td>每条 <code>{ id, file, scene, points?: 0–100, graded? }</code>，<code>file</code> 必须形如 <code>interactions/*.json</code></td></tr>
+                <tr><td><code>script</code></td><td>string</td><td>备课脚本文件名；课堂动作、提问与分支以脚本为准</td></tr>
+                <tr><td><code>ai</code></td><td>object</td><td><code>mode</code> 与 <code>sceneAi</code> 白名单；含 <code>lume-ai</code> 组件的场景必须登记（L016）</td></tr>
+                <tr><td><code>compliance</code></td><td>object</td><td>声明采集的数据种类，与 AI 开关需自洽（L017）</td></tr>
+                <tr><td><code>checksums</code></td><td>object</td><td>声明后必须与文件内容一致</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="muted" style="font-size:13.6px;">
+            Bloom 层级：<code class="inline">remember / understand / apply / analyze / evaluate / create</code>。
+            含「解释 / 比较 / 论证 / 评价 / 设计」类目标时，必须安排开放作答或项目交付物承载。
+          </p>
+        </section>
+
+        <!-- ── scenes ───────────────────────────────── -->
+        <section id="scenes">
+          <h2>场景契约</h2>
+          <p>场景必填 <code class="inline">id</code>、<code class="inline">file</code>、<code class="inline">phase</code>、<code class="inline">minutes</code>。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>字段</th><th>约束</th></tr></thead>
+              <tbody>
+                <tr><td><code>id</code></td><td><code>s1</code>、<code>s2</code>… 新增场景使用新编号，不改既有 id</td></tr>
+                <tr><td><code>file</code></td><td>指向 <code>scenes/*.html</code>（<code>.md</code> 仅保留旧课件只读兼容）</td></tr>
+                <tr><td><code>phase</code></td><td><code>engage / explain / demo / practice / assess / summary</code></td></tr>
+                <tr><td><code>minutes</code></td><td>0.5–30</td></tr>
+                <tr><td><code>components</code></td><td>每项必填 <code>cid</code>（正则 <code>^[a-z][a-z0-9]{0,15}$</code>，不含连字符）与 <code>type</code>（必须在白名单内）</td></tr>
+                <tr><td><code>notes</code></td><td>教师讲稿，学生端不显示；3–6 句，可口头表达</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>三档预算</h3>
+          <div class="grid grid--3">
+            <article class="card"><h4>字数</h4><p>explain / summary 正文 ≤ 300 字，其余环节 ≤ 160 字；超限报 L010。</p></article>
+            <article class="card"><h4>组件</h4><p>单场景组件 ≤ 2 个，primary ≤ 2 个（L003 / L004）；practice 必须有 primary（L006）。</p></article>
+            <article class="card"><h4>状态</h4><p>单组件初始状态 ≤ 4 KB 且 ≤ 64 个属性（L008）；每个组件必须显式声明 collect（L009）。</p></article>
+          </div>
+        </section>
+
+        <!-- ── lint ─────────────────────────────────── -->
+        <section id="lint">
+          <h2>21 条 lint 规则</h2>
+          <p>
+            规则分两类：<b>error</b> 阻止开课，<b>warning</b> 提示设计问题。
+            命令行有 error 时退出码为 1。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+            <pre><code>cargo run -p lume-courseware --bin lume-lint -- spec/example-lesson
+cargo run -p lume-courseware --bin lume-lint -- --json spec/example-lesson</code></pre>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>编号</th><th>检查</th><th>级别</th></tr></thead>
+              <tbody>
+                <tr><td><code>L001</code></td><td>场景时长合计与 <code>durationMin</code> 偏差超过 max(10%, 3 分钟)</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L002</code></td><td>≥ 40 分钟的课件缺少 engage / explain / practice / summary 之一</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L003</code></td><td>单场景组件超过 2 个</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L004</code></td><td>单场景 primary 组件超过 2 个</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L005</code></td><td>可操作组件密度低于「每 10 分钟 1 个」</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L006</code></td><td>practice 场景没有 primary 交互组件</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L007</code></td><td>practice 场景的错误预判条数不足</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L008</code></td><td>组件初始状态超过 4 KB 预算</td><td><span class="badge badge--done">error</span></td></tr>
+                <tr><td><code>L009</code></td><td>组件未显式声明 <code>collect</code></td><td><span class="badge badge--done">error</span></td></tr>
+                <tr><td><code>L010</code></td><td>场景正文字数超过该环节的注意力预算</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L011</code></td><td>备课脚本的分支插入了不存在的场景</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L012</code></td><td>脚本中的场景时长与 manifest 不一致</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L013</code></td><td>脚本 <code>coursewareId</code> 与 manifest <code>id</code> 不一致</td><td><span class="badge badge--done">error</span></td></tr>
+                <tr><td><code>L014</code></td><td>脚本引用了不存在的场景</td><td><span class="badge badge--done">error</span></td></tr>
+                <tr><td><code>L015</code></td><td><code>ai.mode</code> 为 off，但 <code>sceneAi</code> 白名单非空</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L016</code></td><td>场景含 <code>lume-ai</code> 组件但未列入 <code>ai.sceneAi</code></td><td><span class="badge badge--done">error</span></td></tr>
+                <tr><td><code>L017</code></td><td>声明采集 <code>ai_dialogue</code>，但课件 AI 处于关闭状态</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L018</code></td><td>受评的主观题没有评分依据（无 rubric 且无参考要点）</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L019</code></td><td>rubric 维度分值合计与题目分值不对账（容差 0.5）</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L020</code></td><td>评分依据过短，难以形成稳定判定</td><td><span class="badge">warning</span></td></tr>
+                <tr><td><code>L021</code></td><td>开放题题干未交代作答对象与要求</td><td><span class="badge">warning</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note">
+            <b>为什么 lint 要管教学法：</b>课件质量不能只靠制作人的自觉。
+            字数预算、组件密度、练习必须有可操作入口，这些是可判定的事实，
+            写成规则才不会在下一轮生成里退化。
+          </div>
+        </section>
+
+        <!-- ── 组件契约 ─────────────────────────────── -->
+        <section id="contract">
+          <h2>组件状态契约</h2>
+          <p>
+            契约适用于 <code class="inline">specVersion 1.1</code> 及以上的课件包，
+            定义「可交互课件组件」的最小接口。不满足契约的组件不得进入白名单。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>typescript · 接口定义</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="k">interface</span> <span class="f">LumeComponent</span>&lt;P <span class="k">extends</span> Json, S <span class="k">extends</span> Json&gt; {
+  <span class="k">readonly</span> type: <span class="k">string</span>                    <span class="c">// 与 manifest components[].type 对应</span>
+  <span class="k">readonly</span> propsSchema: <span class="k">object</span>               <span class="c">// 静态配置校验（JSON Schema 子集）</span>
+  <span class="k">readonly</span> initialState: S                    <span class="c">// 序列化后 ≤ 4 KB</span>
+  <span class="k">readonly</span> actions: Record&lt;<span class="k">string</span>, ActionSchema&gt;
+  <span class="f">reduce</span>(state: S, action: Action): S          <span class="c">// 纯函数：无 I/O、无随机、无 Date.now()</span>
+  <span class="f">snapshot</span>(state: S): S                       <span class="c">// 采集快照，可裁剪与去敏</span>
+  <span class="k">readonly</span> events: EventSchema[]
+  <span class="k">readonly</span> teacherView: <span class="s">'histogram'</span> | <span class="s">'thumbnail'</span> | <span class="s">'list'</span> | <span class="s">'scatter'</span> | <span class="s">'none'</span>
+  <span class="k">readonly</span> sandbox: <span class="s">'iframe'</span> | <span class="s">'inline'</span>
+}</code></pre>
+          </div>
+
+          <h3>四条不变量</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>编号</th><th>不变量</th><th>为什么</th></tr></thead>
+              <tbody>
+                <tr><td><code>I1</code></td><td><code>reduce</code> 必须是纯函数：禁 <code>fetch</code>、<code>localStorage</code>、<code>Date.now()</code>、<code>Math.random()</code>、DOM 读取</td><td>教师端与学生端重放同一动作序列必须得到同一状态</td></tr>
+                <tr><td><code>I2</code></td><td><code>snapshot</code> 序列化后 ≤ 4 KB</td><td>预算强制组件回答「教师真正需要知道什么」，而不是搬运整个文档</td></tr>
+                <tr><td><code>I3</code></td><td>动作必须可序列化且 ≤ 512 B</td><td>动作跨进程、跨网络：教师点一次，几十台机器重放</td></tr>
+                <tr><td><code>I4</code></td><td><code>collect</code> 必须显式声明，缺省 <code>onDemand</code>；不存在「默认持续上报」</td><td>合规底线，不是可配置项</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>教师端聚合形态</h3>
+          <p>教师不需要看 60 个实时画面，需要看分布。聚合在 Hub 侧完成，教师端只渲染结果。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>teacherView</th><th>视觉</th><th>适用</th></tr></thead>
+              <tbody>
+                <tr><td><code>histogram</code></td><td>直方图 / 分布条</td><td>参数调节、数值结果</td></tr>
+                <tr><td><code>thumbnail</code></td><td>小缩略图网格</td><td>版面类产出（文档、看板）</td></tr>
+                <tr><td><code>list</code></td><td>列表 + 状态色点</td><td>通过 / 失败 / 报错分类</td></tr>
+                <tr><td><code>scatter</code></td><td>二维散点</td><td>两组指标的相关性</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>契约 lint（C 系列）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>编号</th><th>检查</th><th>级别</th></tr></thead>
+              <tbody>
+                <tr><td><code>C1</code></td><td><code>type</code> 在白名单内</td><td>error</td></tr>
+                <tr><td><code>C2</code></td><td><code>props</code> 通过 <code>propsSchema</code></td><td>error</td></tr>
+                <tr><td><code>C3</code></td><td><code>initialState</code> 序列化 ≤ 4 KB</td><td>error</td></tr>
+                <tr><td><code>C4</code></td><td><code>reduce</code> 无禁用 API</td><td>error</td></tr>
+                <tr><td><code>C5</code></td><td>同一动作序列双端状态哈希一致</td><td>error（CI）</td></tr>
+                <tr><td><code>C6</code></td><td><code>collect</code> 显式声明</td><td>error</td></tr>
+                <tr><td><code>C7</code></td><td><code>teacherView: none</code> 的组件不得出现在 practice 场景</td><td>warning</td></tr>
+                <tr><td><code>C8</code></td><td>单场景 <code>role=primary</code> 组件 ≤ 2 个</td><td>warning</td></tr>
+                <tr><td><code>C9</code></td><td>practice 场景的 <code>events</code> 至少声明一个可判定的成功事件</td><td>warning</td></tr>
+                <tr><td><code>C10</code></td><td><code>iframe</code> 组件的 CSP 不含 <code>connect-src</code> 放行</td><td>error</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>三层状态与收敛</h3>
+          <div class="code">
+            <div class="code-head"><span>状态分层</span><button class="copy" type="button">复制</button></div>
+            <pre><code>广播层 (broadcast)   教师权威，学生只读复现
+   │
+个人层 (personal)    学生本地操作，独立叠加，不影响广播层
+   │
+派生态 (derived)     snapshot() 的结果，供采集与聚合</code></pre>
+          </div>
+          <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+            <li>广播动作带单调 <code class="inline">rev</code>；学生端检测空洞，跳跃时请求全量重同步。</li>
+            <li>不做可靠重传：漏了就全量重同步，实现简单且状态一定正确。</li>
+            <li>学生刷新或重连丢弃个人层，从广播层当前 <code class="inline">rev</code> 重建。</li>
+            <li>教师切换场景时两层全部丢弃，加载新场景 <code class="inline">initialState</code>。</li>
+          </ul>
+
+          <div class="note note--plan">
+            <b>解耦原则：</b>组件实现者不需要感知「讲授 / 探索 / 汇聚」三态。
+            组件只实现 <code class="inline">reduce</code> / <code class="inline">snapshot</code> / <code class="inline">events</code>，
+            态由 Hub 与渲染器注入。
+          </div>
+        </section>
+
+        <!-- ── 宿主协议 ─────────────────────────────── -->
+        <section id="host">
+          <h2>宿主与课件协议</h2>
+          <p>
+            场景在 <code class="inline">sandbox="allow-scripts"</code> 的 iframe 中运行，
+            父子页面只通过 <code class="inline">postMessage</code> 通信。消息按来源字段区分方向。
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>方向</th><th>消息</th><th>载荷</th></tr></thead>
+              <tbody>
+                <tr><td rowspan="2">宿主 → 课件</td><td><code>sync</code></td><td><code>{ role, lessonId, coursewareId, sceneId, step, playbackMode, canNavigate }</code></td></tr>
+                <tr><td><code>scene-state</code></td><td><code>{ lessonId, sceneId, states: { [cid]: { state, seq } } }</code></td></tr>
+                <tr><td rowspan="4">课件 → 宿主</td><td><code>ready</code></td><td>课件加载完成</td></tr>
+                <tr><td><code>navigate</code></td><td><code>{ delta }</code> 或 <code>{ sceneId, step }</code></td></tr>
+                <tr><td><code>event</code></td><td><code>{ action, cid, payload }</code>，单条 ≤ 8 KiB</td></tr>
+                <tr><td><code>state</code></td><td><code>{ cid, state }</code>，仅教师 + 跟随模式下上报</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note">
+            <b>来源字段：</b>宿主消息带 <code class="inline">source: "lume-host"</code>，
+            课件消息带 <code class="inline">source: "lume-courseware"</code>。
+            宿主对 <code class="inline">snapshot</code> 与 <code class="inline">event</code> 再做一次 schema 与体积校验——不完全信任 iframe。
+          </div>
+
+          <h3>共享状态运行时</h3>
+          <div class="code">
+            <div class="code-head"><span>assets/lume-courseware.js</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c">// 深度响应式：直接赋值 / 嵌套修改 / 数组增删 / delete 都会触发同步</span>
+<span class="k">const</span> state = LumeCourseware.<span class="f">share</span>(cid, initialState, render);
+
+state.total = <span class="n">55</span>;              <span class="c">// 立即上报完整快照</span>
+state.items.<span class="f">push</span>({ id: <span class="n">1</span> });
+
+<span class="c">// 需要显式接口时使用 createStore（保留 get / set / patch / subscribe）</span>
+<span class="k">const</span> store = LumeCourseware.<span class="f">createStore</span>(cid, initialState, render);
+store.state.count += <span class="n">1</span>;</code></pre>
+          </div>
+        </section>
+
+        <!-- ── WS 协议 ──────────────────────────────── -->
+        <section id="protocol">
+          <h2>WebSocket 协议</h2>
+          <p>客户端与 Hub 之间统一使用 JSON 信封：</p>
+          <div class="code">
+            <div class="code-head"><span>信封</span><button class="copy" type="button">复制</button></div>
+            <pre><code>{ <span class="f">"v"</span>: <span class="n">1</span>, <span class="f">"t"</span>: <span class="s">"cmd.lock"</span>, <span class="f">"id"</span>: <span class="n">12</span>, <span class="f">"ts"</span>: <span class="n">1760000000000</span>, <span class="f">"seq"</span>: <span class="n">3</span>, <span class="f">"p"</span>: {} }</code></pre>
+          </div>
+
+          <h3>客户端 → Hub（节选）</h3>
+          <div class="code">
+            <div class="code-head"><span>上行消息</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="f">hello</span> <span class="c">// 学生 hello 必须带 mac</span>
+<span class="f">hb</span>
+<span class="f">cmd.mode</span>  <span class="f">cmd.lock</span>  <span class="f">cmd.message</span>  <span class="f">cmd.clearMessage</span>
+<span class="f">cmd.courseware.list</span>  <span class="f">cmd.lesson.start</span>  <span class="f">cmd.lesson.end</span>
+<span class="f">cmd.scene.goto</span>  <span class="f">cmd.playback.mode</span>  <span class="f">cmd.studentEvents.list</span>
+<span class="f">cmd.interaction.list</span>  <span class="f">cmd.interaction.publish</span>  <span class="f">cmd.interaction.close</span>
+<span class="f">cmd.interaction.submissions</span>  <span class="f">cmd.interaction.summary</span>
+<span class="f">cmd.interaction.grade</span>  <span class="f">cmd.interaction.reviews</span>
+<span class="f">cmd.interaction.review.publish</span>  <span class="f">cmd.interaction.review.hide</span>
+<span class="f">cmd.interaction.aiReview.create</span> / <span class="f">.status</span> / <span class="f">.cancel</span> / <span class="f">.retry</span>
+<span class="f">cmd.ai.status</span>
+<span class="f">teacher.scene.state</span>  <span class="f">teacher.annotation.stroke</span>  <span class="f">teacher.annotation.clear</span>
+<span class="f">interaction.list</span>  <span class="f">interaction.get</span>  <span class="f">interaction.submit</span>
+<span class="f">student.playback</span>  <span class="f">student.event</span>  <span class="f">student.status</span>  <span class="f">student.hand</span></code></pre>
+          </div>
+
+          <h3>Hub → 客户端（节选）</h3>
+          <div class="code">
+            <div class="code-head"><span>下行消息</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="f">welcome</span> <span class="c">// 未知 MAC 返回 pending: true</span>
+<span class="f">enrolled</span>  <span class="f">roster</span>  <span class="f">lock</span>  <span class="f">message</span>  <span class="f">message.clear</span>  <span class="f">mode</span>
+<span class="f">courseware.list</span>  <span class="f">lesson.state</span>  <span class="f">lesson.scene.state</span>  <span class="f">lesson.annotation</span>
+<span class="f">studentEvents.list</span>  <span class="f">student.event</span>  <span class="f">teacher.presence</span>
+<span class="f">audit</span>  <span class="f">audit.snapshot</span>
+<span class="f">interaction.list</span>  <span class="f">interaction.detail</span>  <span class="f">interaction.submitted</span>
+<span class="f">interaction.submissions</span>  <span class="f">interaction.summary</span>  <span class="f">interaction.submission</span>
+<span class="f">interaction.published</span>  <span class="f">interaction.closed</span>  <span class="f">interaction.reviews</span>
+<span class="f">interaction.review.updated</span>  <span class="f">interaction.review.published</span>  <span class="f">interaction.review.hidden</span>
+<span class="f">interaction.ai.created</span>  <span class="f">interaction.ai.progress</span>  <span class="f">interaction.ai.completed</span>
+<span class="f">ai.status</span>  <span class="f">notice</span>  <span class="f">error</span>  <span class="f">ack</span></code></pre>
+          </div>
+
+          <h3>关键载荷</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>消息</th><th>载荷</th></tr></thead>
+              <tbody>
+                <tr><td><code>cmd.lesson.start</code></td><td><code>{ "coursewareId": "demo.html.interactivity" }</code></td></tr>
+                <tr><td><code>cmd.scene.goto</code></td><td><code>{ "sceneId": "s3", "step": 2 }</code>，<code>step</code> 可省略</td></tr>
+                <tr><td><code>cmd.playback.mode</code></td><td><code>{ "mode": "follow" }</code> 或 <code>"free"</code></td></tr>
+                <tr><td><code>teacher.scene.state</code></td><td><code>{ lessonId, sceneId, cid, state }</code>，仅跟随模式接受，≤ 32 KiB</td></tr>
+                <tr><td><code>lesson.scene.state</code></td><td><code>{ lessonId, sceneId, cid, state, seq }</code>，<code>seq</code> 全局单调递增</td></tr>
+                <tr><td><code>lesson.state</code></td><td><code>{ active, id, coursewareId, title, current, step, rev, playbackMode, scenes[] }</code>；跟随模式附带 <code>sceneState</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="muted" style="font-size:13.6px;">
+            默认端口 8080（<code class="inline">LUME_PORT</code>）；教师令牌 <code class="inline">LUME_TEACHER_TOKEN</code>；
+            学生入网口令 <code class="inline">LUME_CLASS_CODE</code>；局域网发现端口 47821（<code class="inline">LUME_DISCOVERY_PORT</code>，设 0 关闭）。
+          </p>
+        </section>
+
+        <!-- ── HTTP ─────────────────────────────────── -->
+        <section id="http">
+          <h2>Hub HTTP 接口</h2>
+          <p>管理接口需要管理员 Cookie 会话；状态接口无需登录。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>方法</th><th>路径</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET</code></td><td><code>/api/status</code></td><td>Hub 状态快照</td></tr>
+                <tr><td><code>POST</code></td><td><code>/api/setup</code> · <code>/api/login</code> · <code>/api/logout</code></td><td>初始化与登录</td></tr>
+                <tr><td><code>POST</code></td><td><code>/api/machines</code> · <code>/api/machines/enroll</code></td><td>登记 / 接纳学生机</td></tr>
+                <tr><td><code>PATCH/DELETE</code></td><td><code>/api/machines/{id}</code></td><td>改标签与座位 / 移除</td></tr>
+                <tr><td><code>POST</code></td><td><code>/api/classes</code> · <code>/api/classes/{id}/activate</code></td><td>建班 / 设为当前班级</td></tr>
+                <tr><td><code>POST/DELETE</code></td><td><code>/api/classes/{id}/students[/{student_id}]</code></td><td>名册增删</td></tr>
+                <tr><td><code>GET</code></td><td><code>/lessons/{lessonId}/content/{path}</code></td><td>联机模式下提供课件资源</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="font-size:13.6px;">
+            页面入口：<code class="inline">/hub</code>（状态页）、<code class="inline">/setup</code>（初始化）、<code class="inline">/login</code>。
+          </p>
+        </section>
+
+        <!-- ── Studio 工具 ───────────────────────────── -->
+        <section id="tools">
+          <h2>Studio 工具 API</h2>
+          <p>
+            所有入口共用同一份实现：CLI、本地 HTTP、Agent 调用行为一致。
+            <code class="inline">call</code> 只连接 <code class="inline">start</code> 启动的运行中服务；
+            服务不在线时返回 <code class="inline">PREVIEW_UNAVAILABLE</code>，不会另起实例或直接写文件。
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>工具</th><th>作用</th></tr></thead>
+              <tbody>
+                <tr><td><code>courseware.get</code></td><td>读取当前作者视图与 revision</td></tr>
+                <tr><td><code>courseware.summary</code></td><td>最小上下文：场景、组件、标题</td></tr>
+                <tr><td><code>courseware.apply</code></td><td>提交结构化事务（唯一的写入入口）</td></tr>
+                <tr><td><code>courseware.preview_change</code></td><td>高影响变更的待确认 Diff</td></tr>
+                <tr><td><code>courseware.diff</code></td><td>查看当前差异</td></tr>
+                <tr><td><code>courseware.validate</code></td><td>manifest / 资源 / 题目 / 教学法校验</td></tr>
+                <tr><td><code>courseware.history</code> · <code>courseware.undo</code></td><td>历史快照与撤销</td></tr>
+                <tr><td><code>courseware.export</code> · <code>courseware.package</code></td><td>导出副本 / 打包 <code>.lume</code></td></tr>
+                <tr><td><code>motion.info</code></td><td>时间轴运行时版本与资源信息</td></tr>
+                <tr><td><code>preview.get_url</code> · <code>preview.status</code> · <code>preview.goto</code> · <code>preview.wait_ack</code></td><td>预览地址、状态、跳转与渲染确认</td></tr>
+                <tr><td><code>chat.pull</code> · <code>chat.claim</code> · <code>chat.reply</code> · <code>chat.release</code> · <code>chat.list</code></td><td>界面 AI 对话信箱</td></tr>
+                <tr><td><code>tool.list</code></td><td>列出可用工具与外部资源能力</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>调用方式</h3>
+          <div class="code">
+            <div class="code-head"><span>bash · CLI</span><button class="copy" type="button">复制</button></div>
+            <pre><code>lumesync-studio <span class="f">call</span> courseware.summary --root ./courseware</code></pre>
+          </div>
+          <div class="code">
+            <div class="code-head"><span>bash · 本地 HTTP</span><button class="copy" type="button">复制</button></div>
+            <pre><code>curl -X POST http://127.0.0.1:4173/api/invoke \
+  -H <span class="s">'content-type: application/json'</span> \
+  -H <span class="s">'x-studio-token: &lt;token&gt;'</span> \
+  -d <span class="s">'{"tool":"courseware.summary","args":{}}'</span></code></pre>
+          </div>
+
+          <h3>事务提交</h3>
+          <div class="code">
+            <div class="code-head"><span>courseware.apply</span><button class="copy" type="button">复制</button></div>
+            <pre><code>{
+  <span class="f">"tool"</span>: <span class="s">"courseware.apply"</span>,
+  <span class="f">"args"</span>: {
+    <span class="f">"operationId"</span>: <span class="s">"op-20261207-01"</span>,   <span class="c">// 幂等键</span>
+    <span class="f">"baseRevision"</span>: <span class="n">3</span>,                <span class="c">// 乐观并发：不匹配返回 REVISION_CONFLICT</span>
+    <span class="f">"summary"</span>: <span class="s">"把第二页时长改为 12 分钟"</span>,
+    <span class="f">"operations"</span>: [
+      { <span class="f">"op"</span>: <span class="s">"scene.patch"</span>, <span class="f">"sceneId"</span>: <span class="s">"s2"</span>, <span class="f">"set"</span>: { <span class="f">"minutes"</span>: <span class="n">12</span> } }
+    ]
+  }
+}</code></pre>
+          </div>
+
+          <h4>支持的操作</h4>
+          <p>
+            <code class="inline">courseware.patch</code>、
+            <code class="inline">scene.create</code> / <code class="inline">scene.patch</code> / <code class="inline">scene.move</code> / <code class="inline">scene.remove</code>、
+            <code class="inline">component.upsert</code> / <code class="inline">component.remove</code>、
+            <code class="inline">interaction.upsert</code> / <code class="inline">interaction.remove</code>、
+            <code class="inline">asset.put</code> / <code class="inline">asset.remove</code>、
+            <code class="inline">motion.install</code>
+          </p>
+
+          <h3>高影响变更需要确认</h3>
+          <p>
+            修改答案、解析、分值、提交策略或评分规则会返回待确认 Diff；
+            确认必须携带 <code class="inline">changeId + baseRevision + diffDigest</code>。
+            Diff 会对评分材料做不可逆脱敏（保留分值、维度 id 与内容指纹），
+            既不让教师盲签，也不把 rubric 正文明文写进操作日志。
+          </p>
+
+          <h3>错误码</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>错误码</th><th>含义与处理</th></tr></thead>
+              <tbody>
+                <tr><td><code>PREVIEW_UNAVAILABLE</code></td><td>服务未运行。先 <code>start</code>，不要直接写文件</td></tr>
+                <tr><td><code>REVISION_CONFLICT</code></td><td>基线过期。重新读取最新文档再生成计划，不要重试同一 <code>baseRevision</code></td></tr>
+                <tr><td><code>CONFIRMATION_REQUIRED</code></td><td>高影响变更未经确认，需携带 Diff 摘要</td></tr>
+                <tr><td><code>OPERATION_INVALID</code></td><td>参数或操作非法（如 cid 含连字符、路径越界）</td></tr>
+                <tr><td><code>VALIDATION_FAILED</code></td><td>提交后校验未通过，修复后重新提交</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>© LumeSync 课堂</span>
+    <a href="index.html">产品</a>
+    <a href="courseware.html">课件能力</a>
+    <a href="studio.html">Studio Agent</a>
+    <span class="sep">规范原文：<code class="inline">spec/</code> · <code class="inline">crates/lume-courseware</code></span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

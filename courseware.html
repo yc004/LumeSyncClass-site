@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课件能力 · LumeSync 课堂</title>
+<meta name="description" content="LumeSync 课件的四类场景、16 个白名单互动组件、五种题型与服务端判分链路、LumeMotion 时间轴、共享变量同步与 .lume 打包分发。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8822A'/%3E%3Cpath d='M9 22V10h3.4v9.4h7.2V22z' fill='%2317120C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="LumeSync 课堂首页">
+      <span class="mark" aria-hidden="true"></span>
+      <b>LumeSync</b><span>课堂</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">目录</button>
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="index.html">产品</a>
+      <a href="courseware.html">课件能力</a>
+      <a href="spec.html">规范与 API</a>
+      <a href="studio.html">Studio Agent</a>
+      <a class="nav-cta" href="https://github.com/yc004/LumeSyncClass" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+
+    <section class="hero">
+      <p class="eyebrow">Courseware capabilities</p>
+      <h1>一个课件目录，<br>就是一个可以上手操作的课堂应用。</h1>
+      <p class="lede">
+        课件由 <code class="inline">manifest.json</code>、HTML 场景、题目 JSON 与资源目录组成，
+        在仅开启 <code class="inline">allow-scripts</code> 的沙箱 iframe 中运行。
+        学生能动手、能试错、能被记录；教师能控进度、能发题、能看分布。
+      </p>
+      <div class="stats">
+        <div class="stat"><b>4</b><span>场景形态（slide / quiz / interactive / pbl）</span></div>
+        <div class="stat"><b>16</b><span>白名单组件</span></div>
+        <div class="stat"><b>5</b><span>题型（含开放题与代码题）</span></div>
+        <div class="stat"><b>4 KB</b><span>单组件初始状态序列化上限</span></div>
+      </div>
+    </section>
+
+    <!-- ── 包结构 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Package</p>
+      <h2>课件的物理形态</h2>
+      <p class="lede">
+        <code class="inline">specVersion</code> 固定为 <code class="inline">1.1</code>。
+        目录结构是契约的一部分：场景、题目、资源各归其位，编辑历史不进入课件。
+      </p>
+
+      <div class="code">
+        <div class="code-head"><span>courseware/</span><button class="copy" type="button">复制</button></div>
+        <pre><code>courseware/
+├── manifest.json         <span class="c"># specVersion 1.1：元数据、目标、场景索引、题目索引</span>
+├── scenes/01-engage.html <span class="c"># 场景内容，沙箱运行，一页一文件</span>
+├── interactions/q1.json  <span class="c"># 题目正文、策略与评分材料（学生视图不含答案）</span>
+├── assets/               <span class="c"># 场景可引用的本地资源</span>
+│   ├── lume-courseware.js <span class="c"># 共享状态运行时（随包分发）</span>
+│   └── lume-motion.js     <span class="c"># 时间轴运行时（声明动画时存在）</span>
+├── checksums.json        <span class="c"># 声明后必须与文件内容一致</span>
+└── .studio/              <span class="c"># 编辑元数据、事务 journal、历史快照（不导出、不打包）</span></code></pre>
+      </div>
+
+      <div class="grid grid--3">
+        <article class="card">
+          <h3>沙箱即安全边界</h3>
+          <p>场景在 <code class="inline">sandbox="allow-scripts"</code> 的 iframe 内运行，
+            CSP 禁止网络请求、表单提交与顶层跳转；宿主与课件只通过 <code class="inline">postMessage</code> 通信。</p>
+        </article>
+        <article class="card">
+          <h3>一场景一类型</h3>
+          <p>类型由页面实际形态决定，不看标题。讲解与练习混在同一页时必须拆页，
+            拆出的新页面用新 <code class="inline">sN</code>，既有场景 id 与题目绑定不动。</p>
+        </article>
+        <article class="card">
+          <h3>讲稿与正文分离</h3>
+          <p>学生看到的页面只放视觉要点，教师要说出口的展开解释写入
+            <code class="inline">scenes[].notes</code>；学生端不显示 notes。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── 四类场景 ───────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Scene types</p>
+      <h2>四类场景，各自的硬约束</h2>
+      <p class="lede">
+        类型是生成期决策，用于决定页面形态与组件配比。约束写成规则、由 lint 执行，
+        而不是靠制作人自觉。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>type</th><th>教学功能</th><th>页面形态</th><th>硬约束</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>slide</code></td>
+              <td>讲解、演示、情境、过渡</td>
+              <td>0–2 个非 primary 组件，无交互绑定</td>
+              <td>explain / summary 正文 ≤ 300 字，其余 ≤ 160 字；不得有 primary 组件；不得放 <code>lume-quiz</code></td>
+            </tr>
+            <tr>
+              <td><code>quiz</code></td>
+              <td>检查理解、形成性评价</td>
+              <td>1–2 个 <code>lume-quiz</code> primary，各自绑定同 id 交互</td>
+              <td>题干、选项、答案只存在于 <code>interactions/*.json</code>；不得再有其他 primary</td>
+            </tr>
+            <tr>
+              <td><code>interactive</code></td>
+              <td>动手探索一个机制或变量</td>
+              <td>≥ 1 个非题目 primary 组件，<code>collect</code> 非 <code>none</code></td>
+              <td>一页只隔离一个机制；初始 state ≤ 4 KB；不绑定客观题</td>
+            </tr>
+            <tr>
+              <td><code>pbl</code></td>
+              <td>项目式学习、综合任务</td>
+              <td>项目简报 + 里程碑 + 交付物，由 <code>lume-doc</code>/<code>lume-sheet</code>/<code>lume-board</code> 承载</td>
+              <td>每课最多 1 个；10–30 分钟；里程碑 2–5 个；必须有驱动问题</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>配比与顺序</h3>
+      <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+        <li>首场景默认 <code class="inline">slide</code>，交代情境与目标；需要先激发兴趣时可用 <code class="inline">interactive</code>，但必须有引入。</li>
+        <li>每 15–20 分钟至少 1 个 <code class="inline">quiz</code>，全课至少 1 个，且放在一组概念之后而不是开头。</li>
+        <li><code class="inline">interactive</code> 每 10 分钟最多 1 个，全课 2–4 个为宜；连续两个 interactive 不得使用同一种 primary 组件。</li>
+        <li>场景标题写「学生这一页做什么」，而不是章节名。</li>
+      </ul>
+
+      <div class="note">
+        <b>动画不是第五种类型。</b>播放、暂停、拖拽、章节跳转属于讲授控制，按 <code class="inline">slide</code> 归类；
+        只有当学生能改参数并改变结果时，才归 <code class="inline">interactive</code>。
+      </div>
+    </section>
+
+    <!-- ── 组件白名单 ─────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Component whitelist</p>
+      <h2>16 个组件，覆盖机房教学的常见形态</h2>
+      <p class="lede">
+        组件类型必须来自白名单。每个组件显式声明 <code class="inline">collect</code>
+        （<code class="inline">none</code> / <code class="inline">onDemand</code> / <code class="inline">onSubmit</code> / <code class="inline">periodic</code>），
+        初始状态序列化后不超过 4 KB。
+      </p>
+
+      <div class="grid grid--3">
+        <article class="card">
+          <span class="idx">代码与执行</span>
+          <ul style="padding-left:18px;font-size:13.6px;">
+            <li><code class="inline">lume-code</code> — 代码阅读与编辑</li>
+            <li><code class="inline">lume-run</code> — 运行结果与测试反馈（通过 / 失败 / 报错）</li>
+            <li><code class="inline">lume-terminal</code> — 命令行交互</li>
+            <li><code class="inline">lume-blocks</code> — 积木式编程</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="idx">数据与可视化</span>
+          <ul style="padding-left:18px;font-size:13.6px;">
+            <li><code class="inline">lume-vars</code> — 变量盒，把执行过程变成可观察对象</li>
+            <li><code class="inline">lume-sheet</code> — 表格与数据清单</li>
+            <li><code class="inline">lume-chart</code> — 图表，可做二维散点聚合</li>
+            <li><code class="inline">lume-graph</code> — 图结构可视化</li>
+            <li><code class="inline">lume-3d</code> — 三维场景</li>
+            <li><code class="inline">lume-sim</code> — 参数仿真，改参数看结果</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="idx">产出与检测</span>
+          <ul style="padding-left:18px;font-size:13.6px;">
+            <li><code class="inline">lume-quiz</code> — 题目渲染、作答与提交</li>
+            <li><code class="inline">lume-doc</code> — 方案文档、写作产出</li>
+            <li><code class="inline">lume-board</code> — 看板与项目进度</li>
+            <li><code class="inline">lume-hotspot</code> — 图像热区标注</li>
+            <li><code class="inline">lume-timer</code> — 计时与节奏控制</li>
+            <li><code class="inline">lume-ai</code> — 课堂内的 AI 交互入口</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="note note--plan">
+        <b>组件库演进：</b>白名单在 <code class="inline">spec/manifest.schema.json</code> 中定义，新增组件须满足
+        「组件状态契约」的四条不变量（见<a href="spec.html#contract" style="color:var(--amber)">规范与 API</a>），否则不得进入白名单。
+      </div>
+    </section>
+
+    <!-- ── 题型与判分 ─────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Assessment</p>
+      <h2>五种题型与一条判分链路</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>题型</th><th>判分方式</th><th>典型用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>single-choice</code></td><td>服务端哈希比对</td><td>概念辨析、快速检查</td></tr>
+            <tr><td><code>multi-choice</code></td><td>哈希比对，可选部分给分</td><td>多条件判断、分类</td></tr>
+            <tr><td><code>fill-blank</code></td><td>按 key 规范化后哈希比对</td><td>术语、结果填空</td></tr>
+            <tr><td><code>code</code></td><td>人工 / AI 按 rubric 批阅</td><td>写出或补全可读代码</td></tr>
+            <tr><td><code>open</code></td><td>人工 / AI 按 rubric 批阅</td><td>解释、比较、论证、设计</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>答案不以明文离开教师端</h3>
+      <p style="color:var(--paper-2);font-size:14.6px;">
+        编辑时给出明文答案，落盘只保留 <code class="inline">answerHash</code> 与
+        <code class="inline">answerSalt</code>；学生视图不含哈希、盐、解析与评分规则。
+      </p>
+
+      <div class="code">
+        <div class="code-head"><span>interactions/*.json</span><button class="copy" type="button">复制</button></div>
+        <pre><code>{
+  <span class="f">"id"</span>: <span class="s">"q-loop-01"</span>,
+  <span class="f">"type"</span>: <span class="s">"single-choice"</span>,
+  <span class="f">"stem"</span>: <span class="s">"for i in range(1, 5): 这段循环体一共会执行几次？"</span>,
+  <span class="f">"options"</span>: [
+    { <span class="f">"key"</span>: <span class="s">"A"</span>, <span class="f">"text"</span>: <span class="s">"5 次"</span> },
+    { <span class="f">"key"</span>: <span class="s">"B"</span>, <span class="f">"text"</span>: <span class="s">"4 次"</span> }
+  ],
+  <span class="f">"answerHash"</span>: <span class="s">"58898ad94223a617…"</span>,   <span class="c">// sha256(salt + "choice:B")</span>
+  <span class="f">"answerSalt"</span>: <span class="s">"demo-salt-not-for-production"</span>,
+  <span class="f">"explain"</span>: <span class="s">"range(1, 5) 生成 1、2、3、4，右边界不包含，所以执行 4 次。"</span>,
+  <span class="f">"policy"</span>: {
+    <span class="f">"maxAttempts"</span>: <span class="n">1</span>,
+    <span class="f">"lockAfterSubmit"</span>: <span class="k">true</span>,
+    <span class="f">"showResultAfterSubmit"</span>: <span class="k">true</span>,
+    <span class="f">"showAnswerAfterSubmit"</span>: <span class="k">true</span>
+  }
+}</code></pre>
+      </div>
+
+      <h3>提交策略由服务端强制</h3>
+      <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+        <li><code class="inline">maxAttempts</code> 次数上限、<code class="inline">lockAfterSubmit</code> 提交后锁定。</li>
+        <li><code class="inline">timeLimitSec</code> 按发布时刻计时；<code class="inline">deadline</code> 为绝对截止时间，过期自动关闭。</li>
+        <li><code class="inline">showResultAfterSubmit</code> / <code class="inline">showAnswerAfterSubmit</code> 控制是否立即下发判定与解析。</li>
+        <li>每次提交携带 <code class="inline">nonce</code>，重试幂等返回原提交，不重复计次。</li>
+        <li>锁屏或教师离线时，Hub 直接拒绝课件操作并记录拒绝原因——不依赖前端按钮。</li>
+      </ul>
+
+      <h3>开放题：收得上来，也评得下去</h3>
+      <p style="color:var(--paper-2);font-size:14.6px;">
+        受评的开放题必须同时具备三件事，缺一即被 lint 判为设计缺陷：
+      </p>
+      <div class="grid grid--3">
+        <article class="card"><h4>可提交的任务</h4><p>题干交代写什么、写多少、可引用什么；少于 10 字视为未交代任务（L021）。</p></article>
+        <article class="card"><h4>可评分的依据</h4><p>至少有一个 rubric 维度，或 referenceAnswer 有实质内容；总字数建议 ≥ 20（L020）。</p></article>
+        <article class="card"><h4>能对账的分值</h4><p>rubric 各维度 points 合计等于 manifest 中该题分值，允许 0.5 分误差（L019）。</p></article>
+      </div>
+    </section>
+
+    <!-- ── 动画与同步 ─────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Motion &amp; state</p>
+      <h2>时间轴与共享变量</h2>
+
+      <div class="grid grid--2">
+        <div>
+          <h3>LumeMotion：可跳帧的确定性动画</h3>
+          <p style="color:var(--paper-2);font-size:14.4px;">
+            场景用 <code class="inline">assets/lume-motion.js</code> 声明时间轴后，
+            动画变成帧号的纯函数：不读时钟、不用 <code class="inline">Math.random()</code>，
+            因此任意跳帧都能复现同一画面。教师端的播放条与学生端的跟随进度来自同一条协议。
+          </p>
+          <div class="code">
+            <div class="code-head"><span>scenes/*.html</span><button class="copy" type="button">复制</button></div>
+            <pre><code>LumeMotion.<span class="f">scene</span>({
+  fps: <span class="n">30</span>, duration: <span class="n">14</span>,
+  chapters: [{ label: <span class="s">'逐层回代'</span>, at: <span class="n">8</span> }]
+}, (ctx) =&gt; {
+  <span class="k">const</span> { frame, fps, spring, style } = ctx;
+  <span class="f">style</span>(box, { opacity: <span class="f">spring</span>({ frame, fps, from: <span class="n">0</span>, to: <span class="n">1</span> }) });
+});</code></pre>
+          </div>
+        </div>
+        <div>
+          <h3>共享变量：教师改一次，全班跟着变</h3>
+          <p style="color:var(--paper-2);font-size:14.4px;">
+            <code class="inline">LumeCourseware.share(cid, state, render)</code> 返回深度响应式对象：
+            直接赋值、嵌套修改、数组增删都会触发同步，不需要手动 <code class="inline">set</code>。
+            每次同步是该 cid 的完整快照，教师端还会每 400ms 校对一次并全量补齐。
+          </p>
+          <ul style="color:var(--paper-2);font-size:14px;padding-left:20px;">
+            <li>跟随模式：学生实时应用教师快照，本地试操作不上报。</li>
+            <li>自由播放：教师变量不广播，学生状态独立。</li>
+            <li>学生重连或恢复跟随时，通过 <code class="inline">lesson.state.sceneState</code> 拿到全量快照。</li>
+            <li>单条状态上限 32 KiB。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 示例 ───────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Examples</p>
+      <h2>四个可直接运行的示例课件</h2>
+      <p class="lede">都在 <code class="inline">courseware-demo/</code> 下，可以 <code class="inline">start</code> 起来逐页点开看。</p>
+
+      <div class="grid grid--2">
+        <article class="card">
+          <h3>binary-search</h3>
+          <p>二分查找的区间收缩过程，含交互式折半判断，适合演示「每一步把搜索范围减半」。</p>
+        </article>
+        <article class="card">
+          <h3>recursion-motion</h3>
+          <p>递归调用栈动画，5 个章节，用 LumeMotion 时间轴表达入栈与逐层回代。</p>
+        </article>
+        <article class="card">
+          <h3>knn-kmeans-ai</h3>
+          <p>KNN 与 K-Means 的完整课，含单选题与一道带 rubric 的开放题（三维度合计 5 分）。</p>
+        </article>
+        <article class="card">
+          <h3>deep-learning-intro</h3>
+          <p>深度学习入门课，用于检查讲解页与互动页的配比与节奏。</p>
+        </article>
+      </div>
+
+      <div class="code" style="margin-top:26px;">
+        <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+        <pre><code><span class="c"># 直接打开某个示例课件</span>
+npx @lumesync/studio@1 start --root ./courseware-demo/recursion-motion --open
+
+<span class="c"># 用 Rust 侧做一次完整校验（manifest + checksums + 教学法 lint）</span>
+cargo run -p lume-courseware --bin lume-lint -- courseware-demo/knn-kmeans-ai</code></pre>
+      </div>
+    </section>
+
+    <!-- ── 分发 ───────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Distribution</p>
+      <h2>打包成一个文件带走</h2>
+      <p class="lede">
+        <code class="inline">.lume</code> 是单个 ZIP，含 manifest、场景、题目、资源与 checksums，
+        不含 <code class="inline">.studio/</code> 编辑历史。导入时拒绝越界路径、符号链接与非课件包，解包后重新完整校验。
+      </p>
+      <div class="code">
+        <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+        <pre><code>lumesync-studio package --root ./courseware --out ./dist/lesson.lume
+lumesync-studio import  --file ./dist/lesson.lume --out ./courseware</code></pre>
+      </div>
+      <p class="muted" style="font-size:13.6px;">
+        教师端也支持把 <code class="inline">.lume</code> 直接拖进窗口导入；删除课件进回收站而非不可逆删除。
+      </p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>© LumeSync 课堂</span>
+    <a href="index.html">产品</a>
+    <a href="spec.html">规范与 API</a>
+    <a href="studio.html">Studio Agent</a>
+    <span class="sep">规则以 <code class="inline">crates/lume-courseware</code> 与 Skill 原文为准</span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumeSync 课堂 · 互动课件与机房教学系统</title>
+<meta name="description" content="LumeSync 课堂：以 Rust + Tauri 2 构建的多端机房教学系统。课件是可校验、可同步、可观测的互动应用，教师端控课、学生端跟随、Hub 中继信令，Studio 让 Agent 持续编辑课件。">
+<meta property="og:title" content="LumeSync 课堂 · 互动课件与机房教学系统">
+<meta property="og:description" content="课件即应用：沙箱运行、状态同步、服务端判分、AI 批阅草稿。Rust + Tauri 2，零外部运行时依赖。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8822A'/%3E%3Cpath d='M9 22V10h3.4v9.4h7.2V22z' fill='%2317120C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="LumeSync 课堂首页">
+      <span class="mark" aria-hidden="true"></span>
+      <b>LumeSync</b><span>课堂</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">目录</button>
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="index.html">产品</a>
+      <a href="courseware.html">课件能力</a>
+      <a href="spec.html">规范与 API</a>
+      <a href="studio.html">Studio Agent</a>
+      <a class="nav-cta" href="https://github.com/yc004/LumeSyncClass" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+
+    <!-- ── 首屏 ─────────────────────────────────────────── -->
+    <section class="hero">
+      <p class="eyebrow">Rust workspace · Tauri 2 · 5 crates</p>
+      <h1>把课件做成可运行的应用，<br>把课堂变成<em>可观测的状态机</em>。</h1>
+      <p class="lede">
+        LumeSync 是一套面向中小学机房的互动教学系统。课件不是幻灯片，而是
+        沙箱内运行、可校验、状态可同步、答题可判分的 HTML 应用；
+        课堂不是投屏，而是教师端、学生端与 Hub 之间一条定义明确的消息通道。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="courseware.html">看课件能做到什么</a>
+        <a class="btn" href="studio.html">用 Agent 制作课件</a>
+        <a class="btn" href="spec.html">规范与 API</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>5</b><span>Rust crate（协议 / 课件 / Hub / 教师 / 学生）</span></div>
+        <div class="stat"><b>16</b><span>白名单互动组件</span></div>
+        <div class="stat"><b>21</b><span>教学法 lint 规则（L001–L021）</span></div>
+        <div class="stat"><b>4</b><span>可直接运行的示例课件</span></div>
+      </div>
+    </section>
+
+    <!-- ── 定位差异 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Why not slides</p>
+      <h2>三处结构性差异</h2>
+      <p class="lede">
+        把 PPT 搬进机房，只是把「翻页」数字化。真正的差别发生在三件事上：
+        课件能不能表达状态、课堂能不能收敛状态、评价能不能基于状态。
+      </p>
+
+      <div class="grid grid--3">
+        <article class="card">
+          <span class="idx">01 / EXPRESSION</span>
+          <h3>静态帧 → 可重放状态机</h3>
+          <p>
+            组件只实现 <code class="inline">reduce</code> 与 <code class="inline">snapshot</code>：
+            同一份代码在教师机与学生机运行，重放同一串动作必然得到同一状态。
+            动画是帧号的纯函数，跳帧也能复现同一画面。
+          </p>
+        </article>
+        <article class="card">
+          <span class="idx">02 / SYNC</span>
+          <h3>投屏 → 结构化同步</h3>
+          <p>
+            翻页、播放进度、变量快照、题目发布都以 JSON 信封在局域网传输；
+            教师端 400ms 校对一次全量补齐，学生端只跟随。没有视频流，也没有截屏识别。
+          </p>
+        </article>
+        <article class="card">
+          <span class="idx">03 / ASSESSMENT</span>
+          <h3>人工目测 → 服务端判分</h3>
+          <p>
+            客观题答案以 <code class="inline">sha256(salt + 规范化答案)</code> 留在 Hub，
+            学生视图不含哈希与解析；提交带 <code class="inline">nonce</code> 幂等去重，
+            主观题由 rubric 驱动人工评分或 AI 草稿批阅。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── 系统组成 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Composition</p>
+      <h2>四个部件，一条通道</h2>
+
+      <div class="card" style="margin-top:26px;padding:26px 20px 14px;">
+        <svg viewBox="0 0 1040 300" role="img" aria-label="LumeSync 部署拓扑：Studio 产出 .lume 课件包并交给教师端；教师端与学生端通过 WebSocket 连接 Hub；Hub 负责信令、判分、审计与机器接纳" style="width:100%;height:auto;">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#5F5B53"></path>
+            </marker>
+          </defs>
+          <g font-family="ui-monospace, monospace" font-size="11.5" fill="#918C82">
+            <!-- Hub -->
+            <rect x="404" y="30" width="232" height="100" rx="12" fill="#12171D" stroke="rgba(232,130,42,.45)"></rect>
+            <text x="520" y="58" text-anchor="middle" fill="#E8822A" font-size="13">Hub · 托盘应用</text>
+            <text x="520" y="78" text-anchor="middle">内嵌 axum · ws://:8080/ws</text>
+            <text x="520" y="96" text-anchor="middle">信令 · 判分 · 审计 · 机器接纳</text>
+            <text x="520" y="114" text-anchor="middle" fill="#5F5B53">UDP 发现 · 47821</text>
+
+            <!-- Teacher -->
+            <rect x="52" y="190" width="238" height="86" rx="12" fill="#0F1318" stroke="rgba(233,230,223,.14)"></rect>
+            <text x="171" y="216" text-anchor="middle" fill="#E9E6DF" font-size="13">教师端 · Tauri 2</text>
+            <text x="171" y="236" text-anchor="middle">本地独立授课 / 联机</text>
+            <text x="171" y="254" text-anchor="middle">课件浏览 · 播放控制 · 答题工具条</text>
+
+            <!-- Student -->
+            <rect x="750" y="190" width="238" height="86" rx="12" fill="#0F1318" stroke="rgba(233,230,223,.14)"></rect>
+            <text x="869" y="216" text-anchor="middle" fill="#E9E6DF" font-size="13">学生端 · Tauri 2</text>
+            <text x="869" y="236" text-anchor="middle">MAC 入网 · 跟随播放</text>
+            <text x="869" y="254" text-anchor="middle">作答 · 锁屏遮罩 · 举手</text>
+
+            <!-- Studio -->
+            <rect x="404" y="190" width="232" height="86" rx="12" fill="#0F1318" stroke="rgba(122,103,200,.4)" stroke-dasharray="4 3"></rect>
+            <text x="520" y="216" text-anchor="middle" fill="#A99BE6" font-size="13">Studio · Node CLI</text>
+            <text x="520" y="236" text-anchor="middle">Agent 编辑 · 实时预览</text>
+            <text x="520" y="254" text-anchor="middle">事务提交 · 校验 · 打包 .lume</text>
+
+            <!-- Hub → Teacher / Student -->
+            <path d="M404 106 L206 184" stroke="rgba(233,230,223,.3)" stroke-width="1.4" fill="none" marker-end="url(#arrow)"></path>
+            <path d="M636 106 L834 184" stroke="rgba(233,230,223,.3)" stroke-width="1.4" fill="none" marker-end="url(#arrow)"></path>
+
+            <!-- Studio → Teacher（.lume 包交给教师端） -->
+            <path d="M400 233 L302 233" stroke="rgba(122,103,200,.55)" stroke-width="1.4" fill="none" marker-end="url(#arrow)"></path>
+          </g>
+        </svg>
+        <p class="legend">
+          <span><i class="ln"></i>WebSocket 控制通道</span>
+          <span><i class="ln ln--dash"></i>.lume 课件包</span>
+          <span class="muted">教师端不连 Hub 也能完整授课，联机只增加同步与管控</span>
+        </p>
+      </div>
+
+      <div class="grid grid--2">
+        <article class="card">
+          <h3>Hub <span class="badge badge--done">已实现</span></h3>
+          <p>菜单栏常驻的中枢。管理员初始化教室、按 MAC 接纳学生机、维护班级名册；
+            转发教师指令、注册题目、保存提交与评分、落盘审计。</p>
+        </article>
+        <article class="card">
+          <h3>教师端 <span class="badge badge--done">已实现</span></h3>
+          <p>授课控制台。默认本地独立运行，不依赖 Hub；需要学生同步时点击「连接 Hub」。
+            课件目录里的一级文件夹即分组，删除走 <code class="inline">.trash</code> 回收站。</p>
+        </article>
+        <article class="card">
+          <h3>学生端 <span class="badge badge--done">已实现（薄壳）</span></h3>
+          <p>读取本机 MAC 入网，渲染教师下发的场景、进度与锁屏状态，加载同一份 HTML 课件。
+            强制管控 Agent 仍为规划项。</p>
+        </article>
+        <article class="card">
+          <h3>Studio <span class="badge badge--done">已发布 1.x</span></h3>
+          <p>课件编辑器与服务端。Agent 通过 CLI 或本地 HTTP 提交结构化操作，
+            浏览器实时收到 <code class="inline">courseware.changed</code> 并最小刷新。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── 核心链路 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Lifecycle</p>
+      <h2>一节互动课的完整链路</h2>
+      <p class="lede">从大纲到复盘，每一步都有明确的产物与校验点，不依赖口头约定。</p>
+
+      <ol class="steps">
+        <li>
+          <h3>设计大纲 → 确认</h3>
+          <p class="muted">Agent 先输出学习目标、场景表、证据对应表与开放题评分维度；确认后才落盘，避免返工。</p>
+        </li>
+        <li>
+          <h3>生成课件 → 事务提交</h3>
+          <p class="muted">所有写入走 <code class="inline">courseware.apply</code>，带 <code class="inline">baseRevision</code> 与幂等 <code class="inline">operationId</code>；失败回滚、不推进 revision。</p>
+        </li>
+        <li>
+          <h3>校验 → lint</h3>
+          <p class="muted">manifest schema、checksums、21 条教学法规则一起跑；<code class="inline">error</code> 阻止开课，<code class="inline">warning</code> 提示设计问题。</p>
+        </li>
+        <li>
+          <h3>分发 → 本机目录 / <code class="inline">.lume</code></h3>
+          <p class="muted">教师端直接读取本机课件目录；跨机器分享用单文件 <code class="inline">.lume</code>（ZIP），导入时重新校验并拒绝越界路径。</p>
+        </li>
+        <li>
+          <h3>授课 → 同步</h3>
+          <p class="muted">翻页、时间轴进度、倍速与变量快照经 Hub 下发；跟随模式下教师位置是全班唯一权威。</p>
+        </li>
+        <li>
+          <h3>作答 → 判分 → 评价</h3>
+          <p class="muted">服务端判客观题、校验策略与时限；主观题按 rubric 评分，AI 批阅只产出教师草稿，显式发布后才对学生可见。</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ── 能力矩阵 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Capability matrix</p>
+      <h2>已实现的三条主线</h2>
+      <p class="lede">
+        下表只列当前代码可运行的能力。标注「规划」的项目在设计文档中成立，但尚未进入代码——
+        站点不会把规划写成现状。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>方向</th><th>能力</th><th>状态</th></tr>
+          </thead>
+          <tbody>
+            <tr><td rowspan="4">课堂管控</td><td>教师令牌 / 临时验证码入网，anchor 与镜像端自动接管</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>锁屏（讲课 / 考试 / 解锁）、消息、举手、状态回报</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>班级名册按 MAC 绑定，随教师端本机保存、可导入导出 CSV</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>学生机强制管控、屏幕广播、像素通道</td><td><span class="badge badge--plan">规划</span></td></tr>
+
+            <tr><td rowspan="4">课件运行时</td><td>沙箱 iframe（<code>allow-scripts</code>）+ CSP 禁网络与表单</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>共享变量：<code>share</code> / <code>createStore</code> 深度响应式，400ms 全量补齐</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>LumeMotion 时间轴：播放、逐帧、倍速、章节刻度</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>组件状态墙聚合、课后复盘、Yjs 协同批注</td><td><span class="badge badge--plan">规划</span></td></tr>
+
+            <tr><td rowspan="4">评价闭环</td><td>客观题服务端判分，多选可选部分给分</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>提交策略：次数、提交后锁定、时限、绝对截止、nonce 幂等</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>教师评分（草稿 / 发布 / 撤回）、CSV 导出、AI 批阅草稿</td><td><span class="badge badge--done">已实现</span></td></tr>
+            <tr><td>代码题沙箱判分、错题重做、任务级编排</td><td><span class="badge badge--plan">规划</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 快速开始 ─────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Get started</p>
+      <h2>两条上手路径</h2>
+
+      <div class="grid grid--2">
+        <div>
+          <h3>运行课桌端</h3>
+          <p class="muted" style="font-size:14px;">需要 Rust 工具链。教师端默认本地独立模式，不启动 Hub 也能完整授课。</p>
+          <div class="code">
+            <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c"># 教师端（本地独立授课）</span>
+cargo run -p lume-teacher
+
+<span class="c"># Hub（联机课堂时才需要）</span>
+cargo run -p lume-hub
+
+<span class="c"># 学生端（联机）</span>
+cargo run -p lume-student</code></pre>
+          </div>
+        </div>
+        <div>
+          <h3>启动课件工作台</h3>
+          <p class="muted" style="font-size:14px;">Studio 是一个 npm 包，不需要全局安装。启动后把 <code class="inline">previewUrl</code> 交给 Agent 即可。</p>
+          <div class="code">
+            <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c"># 初始化课件并启动本地服务</span>
+npx @lumesync/studio@1 init --root ./courseware
+npx @lumesync/studio@1 start --root ./courseware --open
+
+<span class="c"># 服务会输出真实地址与 revision</span>
+<span class="c">{ "previewUrl": "http://127.0.0.1:4173/",</span>
+<span class="c">  "revision": 1, "valid": true }</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>环境要求：</b>Studio 需要 Node.js ≥ 20；桌面端需要 Rust 与 Tauri 2 CLI（<code class="inline">cargo install tauri-cli --version "^2"</code>）。
+        跨平台安装包必须在对应系统上构建。
+      </div>
+    </section>
+
+    <!-- ── 边界 ─────────────────────────────────────────── -->
+    <section>
+      <p class="eyebrow">Scope</p>
+      <h2>明确的边界</h2>
+      <div class="grid grid--2">
+        <div>
+          <h3>当前不做</h3>
+          <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+            <li>传输为局域网明文 JSON over WebSocket，尚未接入 TLS / mTLS / JWT。</li>
+            <li>Hub 使用管理员密码 + Argon2 变体哈希，未接两级 PKI。</li>
+            <li>锁屏是学生端页面遮罩，不是操作系统级锁屏。</li>
+            <li>不采集键盘内容、摄像头与麦克风；审计只记课堂控制与课件互动。</li>
+            <li>Studio 不提供多人协同、云端托管与 PPTX 双向转换。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>数据落盘</h3>
+          <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+            <li><code class="inline">hub-config.json</code>：教室、管理员、机器（MAC / 标签 / 位置）。</li>
+            <li><code class="inline">classes.json</code>：班级名册，学生与机器临时关联。</li>
+            <li><code class="inline">submissions/</code> · <code class="inline">reviews/</code>：提交与评分版本，JSONL 追加写。</li>
+            <li><code class="inline">audit.jsonl</code> · <code class="inline">student-events.jsonl</code>：审计与事件，保留最近 5000 条。</li>
+            <li>AI 的 API Key 只存在 Hub 进程内存，不写配置、审计或日志。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>© LumeSync 课堂 · Rust workspace + Tauri 2</span>
+    <a href="courseware.html">课件能力</a>
+    <a href="spec.html">规范与 API</a>
+    <a href="studio.html">Studio Agent</a>
+    <span class="sep">内容与 <code class="inline">crates/</code>、<code class="inline">spec/</code> 当前代码对齐</span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

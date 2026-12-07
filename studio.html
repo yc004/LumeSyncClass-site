@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Agent · 安装与使用 · LumeSync 课堂</title>
+<meta name="description" content="LumeSync Studio：让 Agent 持续编辑互动课件的本地工作台。安装、init/start/call 命令、Skill 接入、界面 AI 对话半自动闭环、事务与撤销、故障排查。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8822A'/%3E%3Cpath d='M9 22V10h3.4v9.4h7.2V22z' fill='%2317120C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="LumeSync 课堂首页">
+      <span class="mark" aria-hidden="true"></span>
+      <b>LumeSync</b><span>课堂</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">目录</button>
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="index.html">产品</a>
+      <a href="courseware.html">课件能力</a>
+      <a href="spec.html">规范与 API</a>
+      <a href="studio.html">Studio Agent</a>
+      <a class="nav-cta" href="https://github.com/yc004/LumeSyncClass" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:32px;">
+      <p class="eyebrow">Studio · Agent workflow</p>
+      <h1>让 Agent 持续编辑课件，<br>而不是替你写一堆 HTML。</h1>
+      <p class="lede">
+        Studio 把课件变成一个可事务写入的文档服务：Agent 通过 CLI 或本地 HTTP
+        提交结构化操作，浏览器实时收到变更并最小刷新。
+        你看到的是真页面，Agent 动的是 revision，中间没有「复制粘贴代码」这一环。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="#install">开始安装</a>
+        <a class="btn" href="https://www.npmjs.com/package/@lumesync/studio" rel="noopener">npm 包 <small>@lumesync/studio</small></a>
+      </div>
+    </section>
+
+    <div class="doc">
+      <nav class="toc" aria-label="本页目录">
+        <p class="toc-title">On this page</p>
+        <ol>
+          <li><a href="#install">安装与自检</a></li>
+          <li><a href="#quickstart">三步上手</a></li>
+          <li><a href="#agent">接给 Agent</a></li>
+          <li><a href="#chat">界面对话闭环</a></li>
+          <li><a href="#commands">命令速查</a></li>
+          <li><a href="#data">数据、事务与撤销</a></li>
+          <li><a href="#troubleshoot">故障排查</a></li>
+          <li><a href="#release">版本与发布</a></li>
+        </ol>
+      </nav>
+
+      <div class="doc-body">
+
+        <!-- ── 安装 ───────────────────────────────── -->
+        <section id="install">
+          <h2>安装与自检</h2>
+          <p>
+            Studio 是一个 npm 包，按需通过 <code class="inline">npx</code> 运行即可，
+            <b>不建议全局安装</b>——这样可以锁定版本，也不会污染系统环境。
+            需要 Node.js ≥ 20。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c"># 不需要安装步骤，直接调用；@1 固定主版本</span>
+npx --yes @lumesync/studio@1 --version
+npx --yes @lumesync/studio@1 doctor
+
+<span class="c"># 输出包内 Skill 的绝对路径，供 Agent 读取</span>
+npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
+          </div>
+
+          <p><code class="inline">doctor</code> 会检查四件事，任一项失败就先修环境：</p>
+          <div class="grid grid--3">
+            <article class="card"><h4>Node 版本</h4><p>低于 20 直接判定不满足，避免运行到一半才报语法错误。</p></article>
+            <article class="card"><h4>包完整性</h4><p>入口文件、UI、运行时资源是否齐全。</p></article>
+            <article class="card"><h4>Skill 与 UI</h4><p>课件设计 Skill 目录、Web 工作台文件是否存在。</p></article>
+          </div>
+
+          <div class="note">
+            <b>不需要 API Key。</b>Studio 本身不调用大模型：它是一个本地服务 + 工具接口，
+            模型能力由你使用的 Agent 提供。界面里的「AI 对话」只是把消息写进信箱，由 Agent 拉取。
+          </div>
+        </section>
+
+        <!-- ── 上手 ───────────────────────────────── -->
+        <section id="quickstart">
+          <h2>三步上手</h2>
+
+          <ol class="steps">
+            <li>
+              <h3>初始化课件</h3>
+              <p class="muted"><code class="inline">init</code> 从模板生成 3 个场景与 1 道单选题，
+                同时写入共享状态运行时。已有课件就跳过这步。</p>
+              <div class="code">
+                <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+                <pre><code>npx @lumesync/studio@1 init --root ./courseware --aspect-ratio 16:9</code></pre>
+              </div>
+            </li>
+            <li>
+              <h3>启动服务</h3>
+              <p class="muted">服务会输出真实的 <code class="inline">previewUrl</code> 与当前 revision。
+                端口被占用会自动顺延；加 <code class="inline">--strict-port</code> 则直接报错。
+                局域网演示加 <code class="inline">--lan</code>。</p>
+              <div class="code">
+                <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
+                <pre><code>npx @lumesync/studio@1 start --root ./courseware --open
+
+<span class="c"># 实际返回（端口可能不同）</span>
+{ <span class="f">"status"</span>: <span class="s">"ready"</span>,
+  <span class="f">"previewUrl"</span>: <span class="s">"http://127.0.0.1:4173/"</span>,
+  <span class="f">"revision"</span>: <span class="n">1</span>, <span class="f">"valid"</span>: <span class="k">true</span> }</code></pre>
+              </div>
+            </li>
+            <li>
+              <h3>把地址交给 Agent</h3>
+              <p class="muted">不要只说「我启动好了」，要把 <b>实际返回的 URL</b> 和
+                <code class="inline">--root</code> 路径一起给出，Agent 才能 <code class="inline">call</code> 到正确的实例。</p>
+            </li>
+          </ol>
+
+          <p class="muted" style="font-size:13.6px;">
+            重复对同一个 root 执行 <code class="inline">start</code> 会复用已在运行的实例
+            （返回 <code class="inline">"reused": true</code>），不会起第二个进程写同一份课件。
+          </p>
+        </section>
+
+        <!-- ── 接给 Agent ─────────────────────────── -->
+        <section id="agent">
+          <h2>接给 Agent</h2>
+          <p>
+            Studio 自带一份课件设计 Skill（<code class="inline">courseware-authoring</code>），
+            里面是教学设计、场景契约、工具调用与安全边界的完整规则。
+            正确做法是让 Agent <b>先读 Skill，再动手</b>。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>推荐的固定提示词（摘自 prompt 命令）</span><button class="copy" type="button">复制</button></div>
+            <pre><code>请使用 LumeSync Studio 创建并持续编辑互动课件。
+
+1. 使用 Node.js 20 或更高版本，通过 npx 运行 @lumesync/studio@1；
+   不要全局安装，不要修改系统全局 MCP 配置。
+2. 先执行 `npx --yes @lumesync/studio@1 skill-path --name courseware-authoring`，
+   读取输出目录中的 SKILL.md 及其要求的参考文件，并遵循其中的
+   课件设计、工具调用、安全和验证规则。
+3. 在当前工作目录的 ./courseware 下初始化或打开课件，启动本地 Studio 服务；
+   host 使用 127.0.0.1，首选端口 4173，端口占用时使用服务选择的空闲端口。
+4. 等待健康检查成功，把服务实际返回的 previewUrl 发给我；
+   不要只给我启动命令，也不要在服务未就绪时声称预览可用。
+5. 正式生成课件前先给我课程大纲：学习目标、场景顺序与时长、每页核心内容与
+   互动、练习与评价方式、视觉方向。等我明确确认后再开始制作。
+
+... 完整 13 条用 `npx @lumesync/studio@1 prompt` 输出</code></pre>
+          </div>
+
+          <h3>Agent 的三个硬边界</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>边界</th><th>正确做法</th><th>错误做法</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>写入通道</td>
+                  <td>只用 <code>lumesync-studio call</code> 或本地 <code>/api/invoke</code> 提交事务</td>
+                  <td>直接改 <code>manifest.json</code>、<code>scenes/*</code>、<code>interactions/*</code></td>
+                </tr>
+                <tr>
+                  <td>并发</td>
+                  <td>每轮先读 <code>courseware.summary</code> 取 revision，提交带 <code>baseRevision</code></td>
+                  <td>凭记忆沿用旧 revision，或遇到冲突就盲目重试</td>
+                </tr>
+                <tr>
+                  <td>范围</td>
+                  <td>只操作 <code>--root</code> 指定目录，外部库先确认 <code>capabilities.externalResources</code></td>
+                  <td>越界写文件、创建符号链接、擅自引入 CDN</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note">
+            <b>为什么坚持事务写入：</b>直接改文件无法保证 revision 单调、无法回滚、也无法在
+            UI 里做最小刷新。事务写入带来三件事：幂等（<code class="inline">operationId</code>）、
+            乐观并发（<code class="inline">baseRevision</code>）、可撤销（历史快照）。
+          </div>
+        </section>
+
+        <!-- ── 对话闭环 ───────────────────────────── -->
+        <section id="chat">
+          <h2>界面对话闭环</h2>
+          <p>
+            编辑器顶栏的对话入口会把消息写入 <code class="inline">.studio/chat.jsonl</code>。
+            浏览器里不配置模型，由启动 Studio 的 Agent 认领并执行，改完再回复。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>bash · 半自动闭环</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c"># 1. 挂起等待一条新消息（默认认领后输出并退出）</span>
+lumesync-studio chat watch --root ./courseware
+
+<span class="c"># 2. 执行修改（例如调整某一页标题与时长）</span>
+lumesync-studio call courseware.apply --root ./courseware --args '...'
+
+<span class="c"># 3. 回复并释放认领，然后再次挂起 watch</span>
+lumesync-studio chat reply --root ./courseware \
+  --text '已调整标题并同步时长，校验通过。' --reply-to msg_xxx</code></pre>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>行为</th><th>细节</th></tr></thead>
+              <tbody>
+                <tr><td>认领租约</td><td>默认 5 分钟，未回复的认领到期自动回到待办，界面从「处理中」恢复为「等待处理」</td></tr>
+                <tr><td>持续监听</td><td><code>chat watch --follow</code> 逐条输出 NDJSON；<code>--timeout</code> 可在空闲后退出</td></tr>
+                <tr><td>元素上下文</td><td>点选预览元素后，消息附带选择器、标签、文本片段与裁剪后的 <code>outerHTML</code></td></tr>
+                <tr><td>安全</td><td>元素选择桥只在带 <code>?pick=1</code> 的预览响应注入；iframe 仍是 <code>sandbox="allow-scripts"</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ── 命令 ───────────────────────────────── -->
+        <section id="commands">
+          <h2>命令速查</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>命令</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td><code>doctor</code></td><td>检查 Node 版本、包完整性、Skill 与 UI 是否存在</td></tr>
+                <tr><td><code>skill-path</code></td><td>输出包内 Skill 的绝对路径</td></tr>
+                <tr><td><code>init</code></td><td>从模板初始化课件</td></tr>
+                <tr><td><code>start</code></td><td>启动 HTTP + WebSocket 服务并输出真实地址</td></tr>
+                <tr><td><code>call</code></td><td>连接运行中的服务执行一次工具调用</td></tr>
+                <tr><td><code>chat pull | list | reply | watch</code></td><td>拉取、查看、回复、等待界面消息</td></tr>
+                <tr><td><code>lint</code></td><td>清单、资源、题目与教学法校验</td></tr>
+                <tr><td><code>export</code></td><td>导出校验通过的课件目录副本</td></tr>
+                <tr><td><code>package</code> / <code>import</code></td><td>打包为 <code>.lume</code> / 安全解包并重新校验</td></tr>
+                <tr><td><code>prompt</code></td><td>打印完整的推荐提示词</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ── 数据 ───────────────────────────────── -->
+        <section id="data">
+          <h2>数据、事务与撤销</h2>
+
+          <div class="code">
+            <div class="code-head"><span>courseware/.studio/</span><button class="copy" type="button">复制</button></div>
+            <pre><code>.studio/
+├── session.json       <span class="c"># 运行中服务信息（0600），进程退出即清理</span>
+├── document.json      <span class="c"># 当前 revision 与幂等记录</span>
+├── operations.jsonl   <span class="c"># 已脱敏的操作日志（0600，自动轮转）</span>
+├── chat.jsonl         <span class="c"># 界面 AI 对话信箱（0600，自动轮转）</span>
+└── history/           <span class="c"># 目录快照，撤销与导出都基于它</span></code></pre>
+          </div>
+
+          <div class="grid grid--2">
+            <article class="card">
+              <h3>写入是事务</h3>
+              <p>staging + journal 提交：中途失败回滚，revision 不前进；
+                进程异常退出后，下次加载先恢复未完成事务。</p>
+            </article>
+            <article class="card">
+              <h3>撤销也是 revision</h3>
+              <p>撤销生成新 revision，并删除目标快照之外的多余文件；
+                历史快照有数量与总容量上限。</p>
+            </article>
+            <article class="card">
+              <h3>答案不进日志</h3>
+              <p>写入前从操作日志删除明文答案、盐、哈希与参考要点；
+                Diff 只保留指纹与分值，避免高影响确认变成盲签。</p>
+            </article>
+            <article class="card">
+              <h3>导出不含历史</h3>
+              <p><code>export</code> 从已提交 revision 的快照复制；
+                <code>package</code> 生成的 <code>.lume</code> 同样不含 <code>.studio/</code>。</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ── 排错 ───────────────────────────────── -->
+        <section id="troubleshoot">
+          <h2>故障排查</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><code>PREVIEW_UNAVAILABLE</code></td>
+                  <td>服务未启动、已退出，或 <code>session.json</code> 指向的 pid 已消失</td>
+                  <td>重新 <code>start</code>；强杀留下的会话会被自动识别并清理</td>
+                </tr>
+                <tr>
+                  <td><code>REVISION_CONFLICT</code></td>
+                  <td>提交的 <code>baseRevision</code> 已过期</td>
+                  <td>重新读取文档，重新生成计划；不要重试同一个基线</td>
+                </tr>
+                <tr>
+                  <td>端口被占用</td>
+                  <td>默认 4173 已有进程</td>
+                  <td>让服务自动顺延并读取 <code>previewUrl</code>；或接受 <code>--strict-port</code> 的报错</td>
+                </tr>
+                <tr>
+                  <td>校验失败但页面能打开</td>
+                  <td>lint 有 error 时会标记课件不可开课，但预览仍可浏览</td>
+                  <td>先看 <code>validate</code> 的具体编号，修完再继续</td>
+                </tr>
+                <tr>
+                  <td>界面消息一直「等待处理」</td>
+                  <td>没有 Agent 在挂 <code>chat watch</code></td>
+                  <td>启动监听；未回复的认领会到期回到待办</td>
+                </tr>
+                <tr>
+                  <td><code>P012</code> / <code>P013</code></td>
+                  <td>场景引用了时间轴运行时但包内缺失 / 渲染函数直接读了时钟或随机数</td>
+                  <td>提交 <code>{ "op": "motion.install" }</code>；改为只用 <code>ctx.frame</code> 与 <code>ctx.time</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ── 发布 ───────────────────────────────── -->
+        <section id="release">
+          <h2>版本与发布</h2>
+          <p>
+            发布由 GitHub Actions 完成，使用 npm 受信发布（OIDC），仓库不保存 npm token。
+          </p>
+
+          <div class="code">
+            <div class="code-head"><span>bash · 发一次版</span><button class="copy" type="button">复制</button></div>
+            <pre><code><span class="c"># 1. 手动提升版本（工作流不自动 bump）</span>
+<span class="k">cd</span> packages/studio
+npm version patch --no-git-tag-version
+git commit -am <span class="s">"chore(studio): release X.Y.Z"</span> &amp;&amp; git push
+
+<span class="c"># 2. 打标签触发发布，前缀必须是 studio-v</span>
+git tag studio-vX.Y.Z
+git push origin studio-vX.Y.Z</code></pre>
+          </div>
+
+          <ul style="color:var(--paper-2);font-size:14.4px;padding-left:20px;">
+            <li>工作流先对账 tag 与 <code class="inline">package.json</code> 版本，不一致直接失败。</li>
+            <li>随后跑全部单元测试，并用 <code class="inline">npm pack</code> 检查发布内容（必需文件齐全、无测试目录、体积上限）。</li>
+            <li>目标版本已存在于 registry 时<b>跳过而不报错</b>——npm 不允许覆盖，重复运行是安全的。</li>
+            <li>受信发布要求 npm CLI ≥ 11.5.1，工作流会先升级 CLI。</li>
+          </ul>
+
+          <div class="note note--plan">
+            <b>当前最新版本：</b><code class="inline">1.0.1</code>。下一版请从 <code class="inline">1.0.2</code> 起，
+            版本号必须与标签一致。
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>© LumeSync 课堂</span>
+    <a href="index.html">产品</a>
+    <a href="courseware.html">课件能力</a>
+    <a href="spec.html">规范与 API</a>
+    <span class="sep">命令与行为以 <code class="inline">packages/studio</code> 当前实现为准</span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
