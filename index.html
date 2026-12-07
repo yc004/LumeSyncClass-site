@@ -269,23 +269,22 @@ cargo run -p lume-student</code></pre>
             <div class="code-head"><span>发给 Agent 的提示词</span><button class="copy" type="button">复制</button></div>
             <pre><code>请用 LumeSync Studio 为我制作互动课件。
 
-不要全局安装，不要改全局 MCP 配置。
-先自检，再读设计规范：
-npx --yes @lumesync/studio@1 doctor
-npx --yes @lumesync/studio@1 \
-  skill-path \
-  --name courseware-authoring
+先全局安装最新版，再自检：
+npm install -g @lumesync/studio
+lumesync-studio doctor
+
+读课件设计规范（默认就是 courseware-authoring）：
+lumesync-studio skill-path
 读输出目录里的 SKILL.md，按它执行。
 
-再起工作台，成功后把 previewUrl 给我：
-npx --yes @lumesync/studio@1 \
-  start --root ./courseware \
-  --init --open
+再起工作台（默认根目录就是 ./courseware），
+成功后把 previewUrl 给我：
+lumesync-studio start --init --open
 
 最后开始设计：我说课程需求，
 你出大纲（目标、场景时长、每页互动、
-评价），我确认后用 call 事务写入，
-每轮改完执行校验并说明结果。</code></pre>
+评价），我确认后用 lumesync-studio call
+事务写入，每轮改完执行校验并说明结果。</code></pre>
           </div>
         </div>
       </div>

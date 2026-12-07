@@ -63,47 +63,50 @@
 
           <div class="pc-text" data-phrase="0">请用 LumeSync Studio 为我制作互动课件。
 
-不要全局安装，不要改全局 MCP 配置。
-先自检，再读设计规范：
-npx --yes @lumesync/studio@1 doctor
-npx --yes @lumesync/studio@1 \
-  skill-path \
-  --name courseware-authoring
+先全局安装最新版，再自检：
+npm install -g @lumesync/studio
+lumesync-studio doctor
+
+读课件设计规范（默认就是 courseware-authoring）：
+lumesync-studio skill-path
 读输出目录里的 SKILL.md，按它执行。
 
-再起工作台，成功后把 previewUrl 给我：
-npx --yes @lumesync/studio@1 \
-  start --root ./courseware \
-  --init --open
+再起工作台（默认根目录就是 ./courseware），
+成功后把 previewUrl 给我：
+lumesync-studio start --init --open
 
 最后开始设计：我说课程需求，
 你出大纲（目标、场景时长、每页互动、
-评价），我确认后用 call 事务写入，
-每轮改完执行校验并说明结果。</div>
+评价），我确认后用 lumesync-studio call
+事务写入，每轮改完执行校验并说明结果。</div>
 
           <div class="pc-text" data-phrase="1" hidden>请安装 LumeSync Studio，然后帮我做课件。
 
-一、自检与读规范
-npx --yes @lumesync/studio@1 doctor
-npx --yes @lumesync/studio@1 skill-path --name courseware-authoring
+一、装最新版并自检
+npm install -g @lumesync/studio
+lumesync-studio doctor
+
+二、读规范
+lumesync-studio skill-path --name courseware-authoring
 读输出目录里的 SKILL.md
 
-二、起工作台
-npx --yes @lumesync/studio@1 start --root ./courseware --init --open
+三、起工作台
+lumesync-studio start --root ./courseware --init --open
 健康检查通过后，把 previewUrl 发给我
 
-三、出大纲再动手
+四、出大纲再动手
 我先说课程需求，你先给大纲，我确认后再写</div>
 
           <div class="pc-text" data-phrase="2" hidden>用 LumeSync Studio 做课件，别自己写 HTML 文件。
 
-第一步，装好并确认环境：
-npx --yes @lumesync/studio@1 doctor
-npx --yes @lumesync/studio@1 skill-path --name courseware-authoring
+第一步，装最新版并确认环境：
+npm install -g @lumesync/studio
+lumesync-studio doctor
+lumesync-studio skill-path --name courseware-authoring
 读这个目录里的 SKILL.md，按它的规则做。
 
 第二步，起本地工作台并回传地址：
-npx --yes @lumesync/studio@1 start --root ./courseware --init --open
+lumesync-studio start --root ./courseware --init --open
 
 第三步，我描述课程需求后，你先出大纲，
 我确认再用 lumesync-studio call 事务写入；
@@ -111,17 +114,20 @@ npx --yes @lumesync/studio@1 start --root ./courseware --init --open
         </div>
 
         <div data-pane="cmd" hidden>
-          <p class="pc-hint"><b>不想用 Agent 就自己敲</b>四条命令等价于上面那段提示词，全部通过 npx 运行，不写系统环境。</p>
-          <div class="pc-text"><span class="c"># 1. 自检：Node 版本、包完整性、Skill 与 UI 是否齐全</span>
-npx --yes @lumesync/studio@1 doctor
+          <p class="pc-hint"><b>不想用 Agent 就自己敲</b>四条命令等价于上面那段提示词，全部在全局安装后直接调用。</p>
+          <div class="pc-text"><span class="c"># 1. 装最新版（全局装一次，之后任何目录都能用）</span>
+npm install -g @lumesync/studio
 
-<span class="c"># 2. 取课件设计 Skill 的绝对路径（Agent 读它，你也能读）</span>
-npx --yes @lumesync/studio@1 skill-path --name courseware-authoring
+<span class="c"># 2. 自检：Node 版本、包完整性、Skill 与 UI 是否齐全</span>
+lumesync-studio doctor
 
-<span class="c"># 3. 初始化课件并启动本地工作台（目录空就建模板，已有就复用）</span>
-npx --yes @lumesync/studio@1 start --root ./courseware --init --open
+<span class="c"># 3. 取课件设计 Skill 的绝对路径（Agent 读它，你也能读）</span>
+lumesync-studio skill-path --name courseware-authoring
 
-<span class="c"># 4. 看它回什么：地址、revision、是否通过校验</span>
+<span class="c"># 4. 初始化课件并启动本地工作台（目录空就建模板，已有就复用）</span>
+lumesync-studio start --root ./courseware --init --open
+
+<span class="c"># 返回：地址、revision、是否通过校验</span>
 <span class="c"># {"status":"ready","previewUrl":"http://127.0.0.1:4173/","revision":1,"valid":true}</span></div>
         </div>
       </div>
@@ -166,9 +172,10 @@ npx --yes @lumesync/studio@1 start --root ./courseware --init --open
           <div class="grid grid--3">
             <article class="card">
               <span class="idx">01 · 做什么</span>
-              <h4>包名与版本</h4>
-              <p><code class="inline">@lumesync/studio@1</code>。固定主版本号，避免 Agent
-                在后续对话里换成不同实现。</p>
+              <h4>包名与命令</h4>
+              <p>包名 <code class="inline">@lumesync/studio</code>，全局安装后命令是
+                <code class="inline">lumesync-studio</code>。不指定版本号即装 latest，
+                命令短、任何目录可用。</p>
             </article>
             <article class="card">
               <span class="idx">02 · 怎么做</span>
@@ -248,19 +255,27 @@ npx --yes @lumesync/studio@1 start --root ./courseware --init --open
         <section id="manual">
           <h2>安装与自检</h2>
           <p>
-            Studio 是一个 npm 包，按需通过 <code class="inline">npx</code> 运行即可，
-            <b>不建议全局安装</b>——这样可以锁定版本，也不会污染系统环境。
+            Studio 是一个 npm 包，<b>全局安装一次</b>即可，装的是当时的 <b>latest</b> 版本。
+            全局装的好处是命令名固定为 <code class="inline">lumesync-studio</code>，
+            在任何目录都能直接调用，比 <code class="inline">npx</code> 形式短得多；
+            需要复现某次环境时才显式锁版本（如 <code class="inline">@1.0.1</code>）。
             需要 Node.js ≥ 20。
           </p>
 
           <div class="code">
             <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
-            <pre><code><span class="c"># 不需要安装步骤，直接调用；@1 固定主版本</span>
-npx --yes @lumesync/studio@1 --version
-npx --yes @lumesync/studio@1 doctor
+            <pre><code><span class="c"># 全局安装最新版；不写版本号即 latest</span>
+npm install -g @lumesync/studio
+
+<span class="c"># 升级到最新版（已装过时用这条）</span>
+npm update -g @lumesync/studio
+
+<span class="c"># 自检与版本</span>
+lumesync-studio --version
+lumesync-studio doctor
 
 <span class="c"># 输出包内 Skill 的绝对路径，供 Agent 读取</span>
-npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
+lumesync-studio skill-path --name courseware-authoring</code></pre>
           </div>
 
           <p><code class="inline">doctor</code> 会检查四件事，任一项失败就先修环境：</p>
@@ -284,7 +299,7 @@ npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
                 一步完成（空目录自动初始化，非空则直接打开）。</p>
               <div class="code">
                 <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
-                <pre><code>npx @lumesync/studio@1 init --root ./courseware --aspect-ratio 16:9</code></pre>
+                <pre><code>lumesync-studio init --root ./courseware --aspect-ratio 16:9</code></pre>
               </div>
             </li>
             <li>
@@ -294,7 +309,7 @@ npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
                 局域网演示加 <code class="inline">--lan</code>。</p>
               <div class="code">
                 <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
-                <pre><code>npx @lumesync/studio@1 start --root ./courseware --open
+                <pre><code>lumesync-studio start --root ./courseware --open
 
 <span class="c"># 实际返回（端口可能不同）</span>
 { <span class="f">"status"</span>: <span class="s">"ready"</span>,
@@ -322,7 +337,7 @@ npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
           </p>
 
           <p>
-            首屏那段提示词是<b>精简版</b>，覆盖「装起来 + 跑起来 + 先出大纲」。
+            首屏那段提示词是<b>精简版</b>，覆盖「装好 + 跑起来 + 先出大纲」。
             另有一份<b>完整版</b>（13 条），把制作期的规则也写死了：写入通道、revision 对账、
             哪些操作要先展示 Diff、校验失败怎么处理、如何交付 <code class="inline">.lume</code> 包。
             长时间迭代或多轮修改时，用完整版更省事——直接让它自己打印出来：
@@ -331,10 +346,10 @@ npx --yes @lumesync/studio@1 skill-path --name courseware-authoring</code></pre>
           <div class="code">
             <div class="code-head"><span>bash · 打印提示词</span><button class="copy" type="button">复制</button></div>
             <pre><code><span class="c"># 完整版（13 条，含制作期约束）</span>
-npx --yes @lumesync/studio@1 prompt
+lumesync-studio prompt
 
 <span class="c"># 精简版（首屏那一段）</span>
-npx --yes @lumesync/studio@1 prompt --short</code></pre>
+lumesync-studio prompt --short</code></pre>
           </div>
 
           <p class="muted" style="font-size:13.4px;">
@@ -346,20 +361,22 @@ npx --yes @lumesync/studio@1 prompt --short</code></pre>
             <div class="code-head"><span>完整提示词 · 第 1–5 条</span><button class="copy" type="button">复制</button></div>
             <pre><code>请使用 LumeSync Studio 创建并持续编辑互动课件。
 
-1. 使用 Node.js 20 或更高版本，通过 npx 运行 @lumesync/studio@1；
-   不要全局安装，不要修改系统全局 MCP 配置。
-   先执行 `npx --yes @lumesync/studio@1 doctor` 自检；任一项失败先修环境，
+1. 使用 Node.js 20 或更高版本。先全局安装最新版：
+   `npm install -g @lumesync/studio`（该命令默认装 latest，不要指定版本号）；
+   安装失败时先检查 npm prefix 与写权限，不要改用本地目录安装。
+   再执行 `lumesync-studio doctor` 自检；任一项失败先修环境，
    不要在自检未通过时继续。
-2. 先执行 `npx --yes @lumesync/studio@1 skill-path --name courseware-authoring`，
+2. 先执行 `lumesync-studio skill-path --name courseware-authoring`，
    读取输出目录中的 SKILL.md 及其要求的参考文件，并遵循其中的
    课件设计、工具调用、安全和验证规则。
 3. 在当前工作目录的 ./courseware 下初始化或打开课件并启动本地 Studio 服务：
-   `npx --yes @lumesync/studio@1 start --root ./courseware --init --open`；
+   `lumesync-studio start --root ./courseware --init --open`；
    host 使用 127.0.0.1，首选端口 4173，端口占用时使用服务选择的空闲端口。
 4. 等待健康检查成功，把服务实际返回的 previewUrl 发给我；
    不要只给我启动命令，也不要在服务未就绪时声称预览可用。
-5. 正式生成课件前先给我课程大纲：学习目标、场景顺序与时长、每页核心内容与
-   互动、练习与评价方式、视觉方向。等我明确确认后再开始制作。</code></pre>
+5. 正式生成课件前先给我课程大纲：学习目标、场景顺序与时长、每页核心内容与互动、
+   练习与评价方式、视觉方向。等我明确确认后再开始制作；大纲阶段不要初始化课件、
+   不要写文件。我提出修改时，只更新大纲并再次确认。</code></pre>
           </div>
 
           <h3>Agent 的三个硬边界</h3>
@@ -430,6 +447,11 @@ lumesync-studio chat reply --root ./courseware \
         <!-- ── 命令 ───────────────────────────────── -->
         <section id="commands">
           <h2>命令速查</h2>
+          <p>
+            下表命令都写作 <code class="inline">lumesync-studio &lt;子命令&gt;</code>，
+            前提是已执行过一次 <code class="inline">npm install -g @lumesync/studio</code>。
+            升级到最新版用 <code class="inline">npm update -g @lumesync/studio</code>。
+          </p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>命令</th><th>用途</th></tr></thead>

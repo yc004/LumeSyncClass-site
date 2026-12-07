@@ -422,8 +422,8 @@
 
       <div class="code" style="margin-top:26px;">
         <div class="code-head"><span>bash</span><button class="copy" type="button">复制</button></div>
-        <pre><code><span class="c"># 直接打开某个示例课件</span>
-npx @lumesync/studio@1 start --root ./courseware-demo/recursion-motion --open
+        <pre><code><span class="c"># 全局安装后直接打开某个示例课件</span>
+lumesync-studio start --root ./courseware-demo/recursion-motion --open
 
 <span class="c"># 用 Rust 侧做一次完整校验（manifest + checksums + 教学法 lint）</span>
 cargo run -p lume-courseware --bin lume-lint -- courseware-demo/knn-kmeans-ai</code></pre>
