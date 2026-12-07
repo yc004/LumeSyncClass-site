@@ -155,43 +155,136 @@
         初始状态序列化后不超过 4 KB。
       </p>
 
-      <div class="grid grid--3">
-        <article class="card">
-          <span class="idx">代码与执行</span>
-          <ul style="padding-left:18px;font-size:13.6px;">
-            <li><code class="inline">lume-code</code> — 代码阅读与编辑</li>
-            <li><code class="inline">lume-run</code> — 运行结果与测试反馈（通过 / 失败 / 报错）</li>
-            <li><code class="inline">lume-terminal</code> — 命令行交互</li>
-            <li><code class="inline">lume-blocks</code> — 积木式编程</li>
-          </ul>
+      <div class="note">
+        <b>关于下面的演示：</b>除 <code class="inline">lume-quiz</code> 外，组件目前是「白名单类型 + 组件契约」，
+        Lume Kit 组件库仍在规划中。因此下列演示是<b>交互形态原型</b>——按契约还原
+        「学生端能操作什么、教师端会看到哪种聚合」——不是可直接引用的运行时实例。
+        每个演示下方的条状区域即教师端的 <code class="inline">teacherView</code> 聚合示意。
+      </div>
+
+      <div class="comp-grid">
+
+        <!-- 代码与执行 -->
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-code</code><span class="comp-cat">代码与执行</span></header>
+          <p class="comp-desc">代码阅读与编辑。学生改的是同一份可回放的文本，不是截图；教师看到的是「卡在哪一行」。</p>
+          <div class="demo" data-demo="code"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: list</p>
         </article>
-        <article class="card">
-          <span class="idx">数据与可视化</span>
-          <ul style="padding-left:18px;font-size:13.6px;">
-            <li><code class="inline">lume-vars</code> — 变量盒，把执行过程变成可观察对象</li>
-            <li><code class="inline">lume-sheet</code> — 表格与数据清单</li>
-            <li><code class="inline">lume-chart</code> — 图表，可做二维散点聚合</li>
-            <li><code class="inline">lume-graph</code> — 图结构可视化</li>
-            <li><code class="inline">lume-3d</code> — 三维场景</li>
-            <li><code class="inline">lume-sim</code> — 参数仿真，改参数看结果</li>
-          </ul>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-run</code><span class="comp-cat">代码与执行</span></header>
+          <p class="comp-desc">运行结果与测试反馈。通过、失败、报错各自可判定，聚合后是分类计数而不是 60 个画面。</p>
+          <div class="demo" data-demo="run"></div>
+          <p class="comp-note">建议 collect: onSubmit · teacherView: list</p>
         </article>
-        <article class="card">
-          <span class="idx">产出与检测</span>
-          <ul style="padding-left:18px;font-size:13.6px;">
-            <li><code class="inline">lume-quiz</code> — 题目渲染、作答与提交</li>
-            <li><code class="inline">lume-doc</code> — 方案文档、写作产出</li>
-            <li><code class="inline">lume-board</code> — 看板与项目进度</li>
-            <li><code class="inline">lume-hotspot</code> — 图像热区标注</li>
-            <li><code class="inline">lume-timer</code> — 计时与节奏控制</li>
-            <li><code class="inline">lume-ai</code> — 课堂内的 AI 交互入口</li>
-          </ul>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-terminal</code><span class="comp-cat">代码与执行</span></header>
+          <p class="comp-desc">命令行交互。把「敲命令 → 看输出」的循环搬进课件，命令与结果都进事件流。</p>
+          <div class="demo" data-demo="terminal"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: list</p>
         </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-blocks</code><span class="comp-cat">代码与执行</span></header>
+          <p class="comp-desc">积木式编程。把语句块拼成结构，降低初学者的语法负担，同时保留「结构是否成立」的判定。</p>
+          <div class="demo" data-demo="blocks"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: histogram</p>
+        </article>
+
+        <!-- 数据与可视化 -->
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-vars</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">变量盒。把变量随执行的变化变成可观察对象，也是组件契约里的参考实现。</p>
+          <div class="demo" data-demo="vars"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: histogram</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-sheet</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">表格与数据清单。单元格即状态，填充进度可以聚合，教师不必逐个翻。</p>
+          <div class="demo" data-demo="sheet"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: thumbnail</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-chart</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">图表。参数改变即重绘；教师端可做二维散点聚合，看全班数据的相关性。</p>
+          <div class="demo" data-demo="chart"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: scatter</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-graph</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">图结构可视化。节点与边的高亮顺序就是算法的执行过程，顺序本身可被检查。</p>
+          <div class="demo" data-demo="graph"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: list</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-3d</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">三维场景。空间结构需要转动才能理解时，视角方向作为快照上报即可同步。</p>
+          <div class="demo" data-demo="three"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: thumbnail</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-sim</code><span class="comp-cat">数据与可视化</span></header>
+          <p class="comp-desc">参数仿真。改一个参数、观察一个结果，正好对应「一页只隔离一个变量」的交互契约。</p>
+          <div class="demo" data-demo="sim"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: histogram</p>
+        </article>
+
+        <!-- 产出与检测 -->
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-quiz</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">题目渲染、作答与提交。这是 16 个组件里<b>唯一已有运行时实现</b>的一个，判分在服务端。</p>
+          <div class="demo" data-demo="quiz"></div>
+          <p class="comp-note">collect: onSubmit · teacherView: histogram</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-doc</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">方案文档。产出物承载在课件里，与课堂同一份文件，而不是另开一个文档再贴链接。</p>
+          <div class="demo" data-demo="doc"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: thumbnail</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-board</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">看板与项目进度。pbl 场景用它承载里程碑与交付物，状态即进度。</p>
+          <div class="demo" data-demo="board"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: list</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-hotspot</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">图像热区标注。点选位置即作答，答案仍在服务端判定，学生视图不含正确坐标。</p>
+          <div class="demo" data-demo="hotspot"></div>
+          <p class="comp-note">建议 collect: onSubmit · teacherView: list</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-timer</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">计时与节奏控制。让「限时」成为可见对象，而不是教师口头提醒；剩余时间可聚合。</p>
+          <div class="demo" data-demo="timer"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: histogram</p>
+        </article>
+
+        <article class="comp">
+          <header class="comp-head"><code class="comp-name">lume-ai</code><span class="comp-cat">产出与检测</span></header>
+          <p class="comp-desc">课堂内的 AI 入口。提问要过 <code class="inline">ai.sceneAi</code> 白名单与教师授权，不直连外网。</p>
+          <div class="demo" data-demo="ai"></div>
+          <p class="comp-note">建议 collect: onDemand · teacherView: list</p>
+        </article>
+
       </div>
 
       <div class="note note--plan">
         <b>组件库演进：</b>白名单在 <code class="inline">spec/manifest.schema.json</code> 中定义，新增组件须满足
         「组件状态契约」的四条不变量（见<a href="spec.html#contract" style="color:var(--amber)">规范与 API</a>），否则不得进入白名单。
+        上表的 <code class="inline">collect</code> 与 <code class="inline">teacherView</code> 是推荐取值，实际以组件实现为准。
       </div>
     </section>
 
@@ -369,5 +462,6 @@ lumesync-studio import  --file ./dist/lesson.lume --out ./courseware</code></pre
 </footer>
 
 <script src="app.js" defer></script>
+<script src="demos.js" defer></script>
 </body>
 </html>
